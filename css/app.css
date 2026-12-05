@@ -2654,3 +2654,29 @@ body.camera-open{overflow:hidden}
 .overlay.show .sheetHelp .helpFlip{animation:helpFlip 2.8s cubic-bezier(.65,0,.35,1) infinite}
 @keyframes helpFlip{0%,35.7%{transform:rotateY(0deg)}50%,85.7%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
 @media (prefers-reduced-motion:reduce){.subHelp.howBtn.isNew,.overlay.show .sheetHelp .helpFlip{animation:none}}
+
+/* v133: свайп с края экрана между разделами — ярлык раздела, куда перейдём, выезжает от края за пальцем. */
+.edgeSwipeHint{
+  --esh-p:0;
+  position:fixed;top:46%;left:0;z-index:60;pointer-events:none;
+  display:flex;align-items:center;gap:6px;
+  padding:9px 14px 9px 10px;border-radius:0 22px 22px 0;
+  background:var(--card);color:var(--text);border:1px solid var(--line);border-left:0;
+  box-shadow:var(--shadow-raised);
+  font:700 calc(14px * var(--fontScale))/1.1 var(--appFont);white-space:nowrap;
+  transform:translate3d(calc(-100% + var(--esh-p) * 100%),0,0);
+  opacity:0;visibility:hidden;
+  transition:opacity .14s ease,visibility 0s linear .14s,background-color .14s ease,color .14s ease;
+  padding-left:calc(10px + env(safe-area-inset-left));
+}
+.edgeSwipeHint.fromRight{
+  left:auto;right:0;flex-direction:row-reverse;
+  padding:9px 10px 9px 14px;padding-right:calc(10px + env(safe-area-inset-right));
+  border-radius:22px 0 0 22px;border-left:1px solid var(--line);border-right:0;
+  transform:translate3d(calc(100% - var(--esh-p) * 100%),0,0);
+}
+.edgeSwipeHint.show{opacity:1;visibility:visible;transition:opacity .14s ease,background-color .14s ease,color .14s ease}
+.edgeSwipeHint.ready{background:var(--accent);color:#fff;border-color:var(--accent)}
+.edgeSwipeHint .eshArrow{font-size:1.35em;line-height:.8;font-weight:600}
+:root[data-theme]:not([data-theme="light"]) .edgeSwipeHint.ready{background:var(--soft);color:var(--accent-strong);border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.edgeSwipeHint,.edgeSwipeHint.show{transition:none}}
