@@ -5713,6 +5713,7 @@ const VIEW_MODULES={
 };
 const viewLoads={};
 let currentView="list",viewHistoryPushed=false;
+let viewEnterDir=0; // v133: направление въезда раздела после свайпа с края (1 — справа, -1 — слева)
 // v100: надёжность переключателя разделов.
 // • Побеждает последнее касание: пока грузится модуль одного раздела, другие разделы
 //   открываются сразу, а запоздавшая загрузка уже ничего не переключает.
@@ -5816,7 +5817,9 @@ function updateViewChrome(prev){
   document.body.dataset.view=currentView;
   if(currentView==="list")requestAnimationFrame(updateTabsFade);
   // Направление анимации: вправо по порядку разделов — новый раздел въезжает справа.
-  const dx=VIEW_ORDER.indexOf(currentView)>VIEW_ORDER.indexOf(prev)?18:-18;
+  // v133: после свайпа с края — по направлению жеста (по кругу «Эл.» → «Тэги» тоже справа).
+  const dx=viewEnterDir?viewEnterDir*18:(VIEW_ORDER.indexOf(currentView)>VIEW_ORDER.indexOf(prev)?18:-18);
+  viewEnterDir=0;
   const shift=`translate3d(${dx}px,0,0)`;
   const targets=mod?[$(mod.el)]:[document.querySelector(".summaryCard"),...listAnimTargets()];
   targets.push(document.querySelector(currentView==="list"?"#lastSaved":`#${currentView}Sub`));
@@ -5894,8 +5897,12 @@ function switchViewNow(view,api,fromHistory){
 // создаётся только после возврата (popstate) — иначе браузер «откатывал» только что
 // открытый раздел обратно в список.
 let viewPopPending=false,viewPopTimer=0;
+// v133: в установленном приложении (PWA, экран «Домой») разделы листаются своим свайпом с края.
+// Записи истории там не создаются: системный жест iPhone «назад/вперёд» по истории перехватывал
+// те же края и прыгал только между «Тэгами» и последним открытым конвертором.
+function viewHistoryOff(){return VIEW_NATIVE_BACK||isStandaloneApp();}
 function syncViewHistory(view,fromHistory){
-  if(VIEW_NATIVE_BACK)return;
+  if(viewHistoryOff())return;
   try{
     if(fromHistory){viewHistoryPushed=view!=="list"&&history.state?.tagListView===view;return;}
     if(viewPopPending)return; // запись поправит finishViewPop()
@@ -6193,6 +6200,78 @@ $("viewSwitch").addEventListener("keydown",e=>{
   e.preventDefault();setViewSwitchOpen(true);
   setView(next).then(()=>document.querySelector(`.viewSwitchBtn[data-view="${next}"]`)?.focus());
 });
+// v133: свайп с края экрана — разделы по порядку «Тэги → Газ → 4–20 → Эл.» и по кругу.
+// От правого края влево — следующий раздел, от левого края вправо — предыдущий.
+// Пока палец ведёт, у края выезжает ярлык раздела, куда перейдём; отпустил раньше порога — остаёмся.
+// Не срабатывает в окнах, полях ввода, лентах страниц и фильтров, при выборе тегов и в фото/камере.
+(function initEdgeSwipe(){
+  const EDGE=28;        // ширина зоны у края, px
+  const FRAC=0.22;      // порог — доля ширины экрана
+  const MIN_FLICK=56;   // короткий быстрый взмах тоже считается…
+  const FLICK_V=0.45;   // …если скорость больше 0,45 px/мс
+  const BLOCK="input,textarea,select,[contenteditable=\"true\"],.pageStrip,.tabs,.loopTableWrap,.hpPager,.rpPages,.rpPeople,.fmtChips,.overlay,.pageContextMenu";
+  const hint=document.createElement("div");
+  hint.className="edgeSwipeHint";hint.setAttribute("aria-hidden","true");
+  hint.innerHTML='<span class="eshArrow"></span><span class="eshText"></span>';
+  document.body.appendChild(hint);
+  let g=null;
+  const bodyBusy=()=>{
+    const cl=document.body.classList;
+    return cl.contains("modal-open")||cl.contains("photo-viewing")||cl.contains("camera-open")||cl.contains("task-editing")||
+      !!document.querySelector(".overlay.show")||selectionMode||pageManageMode||ocrCropMode;
+  };
+  const viewLabel=v=>v==="list"?TX("Тэги"):TX(VIEW_MODULES[v].title);
+  const neighbor=dir=>{const n=VIEW_ORDER.length;return VIEW_ORDER[(VIEW_ORDER.indexOf(currentView)+dir+n)%n];};
+  function hide(){hint.classList.remove("show","ready");hint.style.removeProperty("--esh-p");}
+  function show(p,ready){
+    hint.style.setProperty("--esh-p",String(p));
+    hint.classList.add("show");
+    if(ready!==hint.classList.contains("ready")){
+      hint.classList.toggle("ready",ready);
+      if(ready&&navigator.vibrate)try{navigator.vibrate(8);}catch(_){}
+    }
+  }
+  document.addEventListener("touchstart",e=>{
+    g=null;
+    if(e.touches.length!==1)return;
+    const t=e.touches[0],w=window.innerWidth||document.documentElement.clientWidth;
+    const side=t.clientX<=EDGE?-1:t.clientX>=w-EDGE?1:0;
+    if(!side||bodyBusy()||e.target.closest?.(BLOCK))return;
+    // side -1: левый край, палец идёт вправо → предыдущий раздел; side 1 — правый край → следующий.
+    g={x0:t.clientX,y0:t.clientY,t0:e.timeStamp||Date.now(),side,w,axis:"",dx:0,target:neighbor(side)};
+  },{passive:true});
+  document.addEventListener("touchmove",e=>{
+    if(!g)return;
+    if(e.touches.length!==1){g=null;hide();return;}
+    const t=e.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0;
+    if(!g.axis){
+      if(Math.hypot(dx,dy)<10)return;
+      // Горизонтально и в сторону от края — наш жест; иначе обычная прокрутка.
+      if(Math.abs(dx)>Math.abs(dy)*1.2&&Math.sign(dx)===-g.side){
+        g.axis="x";
+        hint.classList.toggle("fromRight",g.side===1);
+        hint.querySelector(".eshArrow").textContent=g.side===1?"‹":"›";
+        hint.querySelector(".eshText").textContent=viewLabel(g.target);
+      }else{g=null;return;}
+    }
+    if(e.cancelable)e.preventDefault();
+    g.dx=dx;
+    const dist=Math.max(0,-g.side*dx),limit=g.w*FRAC;
+    show(Math.min(1,dist/limit),dist>=limit);
+  },{passive:false});
+  document.addEventListener("touchend",e=>{
+    const cur=g;g=null;
+    if(!cur||cur.axis!=="x"){hide();return;}
+    const dist=Math.max(0,-cur.side*cur.dx),dt=Math.max(1,(e.timeStamp||Date.now())-cur.t0);
+    const go=dist>=cur.w*FRAC||(dist>=MIN_FLICK&&dist/dt>=FLICK_V);
+    hide();
+    if(!go)return;
+    setViewSwitchOpen(false);
+    viewEnterDir=cur.side;
+    setView(cur.target).finally(()=>{viewEnterDir=0;});
+  },{passive:true});
+  document.addEventListener("touchcancel",()=>{g=null;hide();},{passive:true});
+})();
 window.addEventListener("popstate",()=>{
   // Свой шаг назад (переход к «Тэгам» кнопкой) — раздел уже переключён, только сверяем историю.
   if(viewPopPending){finishViewPop();return;}
