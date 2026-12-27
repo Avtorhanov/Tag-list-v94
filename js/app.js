@@ -424,11 +424,15 @@ function flushSave(){
 }
 
 
-// v135: вкладки по веществам — ключ фильтра «gas:GMT», код берётся из тега датчика загазованности.
-const GAS_FILTER="gas:";
-function gasCodeOf(tag){return window.TagFormat?.gasOf?.(tag)||"";}
+// v135: вкладки по веществам. v136: и по величинам (давление, расход, температура, уровень, клапаны).
+// Ключ фильтра — группа тега: «gas:GMT», «var:P». Круглая кнопка ⇄ меняет подписи: словами или буквами тега.
+const GROUP_LABEL_KEY="kip-group-label-v1";
+let groupByTag=false;
+try{groupByTag=localStorage.getItem(GROUP_LABEL_KEY)==="tag";}catch(_){}
+function groupOfTag(tag){return window.TagFormat?.groupOf?.(tag)||"";}
+function groupLabel(key){return window.TagFormat?.groupLabel?.(key,groupByTag)||"";}
 function isSavedFilter(f){
-  return ["all","task","done","todo"].includes(f)||(typeof f==="string"&&(/^\d{1,8}$/.test(f)||/^gas:G[A-Z]{2,3}$/.test(f)));
+  return ["all","task","done","todo"].includes(f)||(typeof f==="string"&&(/^\d{1,8}$/.test(f)||/^(gas:G[A-Z]{2,3}|var:[PFTLV])$/.test(f)));
 }
 
 function visibleData(){
@@ -437,7 +441,7 @@ function visibleData(){
     const f = filter === "all" || (filter === "task" && !!String(x.task||"").trim()) ||
               (filter === "done" && x.done) || (filter === "todo" && !x.done) ||
               String(x.unit) === filter ||
-              (filter.startsWith(GAS_FILTER) && GAS_FILTER+gasCodeOf(x.tag) === filter);
+              (filter.includes(":") && groupOfTag(x.tag) === filter);
     const s = !q || x.tag.toLowerCase().includes(q) || String(x.unit).toLowerCase().includes(q);
     return f && s;
   });
@@ -454,29 +458,56 @@ function updateTabsFade(){
   el.classList.toggle("fadeR",max>1&&el.scrollLeft<max-2);
 }
 
+// v136: «рокировка» подписей групп: Метан ⇄ GMT, Давление ⇄ P. Выбранный фильтр не меняется.
+function groupSwapButton(){
+  const b=document.createElement("button");
+  b.type="button";b.className="groupSwap"+(groupByTag?" byTag":"");b.id="groupSwap";
+  const t=groupByTag?TX("Показать названия: Метан, Давление"):TX("Показать буквы тегов: GMT, P");
+  b.setAttribute("aria-label",t);b.title=t;
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h15"></path><path d="m15.5 5 3.5 3.5-3.5 3.5"></path><path d="M20 15.5H5"></path><path d="M8.5 12 5 15.5 8.5 19"></path></svg>';
+  return b;
+}
+function swapGroupLabels(){
+  const x=$("groupSwap")?.getBoundingClientRect().left;
+  groupByTag=!groupByTag;
+  safeSetStorage(GROUP_LABEL_KEY,groupByTag?"tag":"name");
+  renderTabs(false);renderSummary();
+  // Кнопка остаётся под пальцем, хотя ширина вкладок изменилась.
+  const b=$("groupSwap");if(!b)return;
+  if(x!=null)tabs.scrollLeft+=b.getBoundingClientRect().left-x;
+  b.classList.add("swapped");b.focus({preventScroll:true});
+  updateTabsFade();
+}
+
 function renderTabs(animate=true){
   // v95: все счётчики вкладок — за один проход по списку
   // (раньше — отдельный проход по всем тегам на каждую вкладку и каждую установку).
   const counts={all:data.length,task:0,todo:0,done:0};
-  const units=new Set(),unitCounts=new Map(),gasCounts=new Map();
+  const units=new Set(),unitCounts=new Map(),groupCounts=new Map();
   for(const x of data){
     if(String(x.task||"").trim())counts.task++;
     if(x.done)counts.done++;else counts.todo++;
     const raw=String(x.unit),unit=raw.trim();
     if(unit)units.add(unit);
     unitCounts.set(raw,(unitCounts.get(raw)||0)+1);
-    const gas=gasCodeOf(x.tag);
-    if(gas)gasCounts.set(gas,(gasCounts.get(gas)||0)+1);
+    const group=groupOfTag(x.tag);
+    if(group)groupCounts.set(group,(groupCounts.get(group)||0)+1);
   }
   const defs = [["all",TX("Все"),counts.all]];
   if(counts.task) defs.push(["task",TX("Задания"),counts.task]);
   defs.push(["done",TX("Выполненные"),counts.done],["todo",TX("Невыполненные"),counts.todo]);
   units.forEach(u => defs.push([u,u,unitCounts.get(u)||0]));
-  // v135: после титулов — вещества датчиков загазованности: «Метан (3)».
-  gasCounts.forEach((n,code) => defs.push([GAS_FILTER+code,TagFormat.gasName(code),n]));
+  // v136: после титулов — кнопка ⇄, за ней величины (P, F, TT, L, V) и вещества датчиков загазованности.
+  const swapAt=defs.length;
+  if(groupCounts.size){
+    const order=TagFormat.GROUP_ORDER.filter(k=>groupCounts.has(k));
+    groupCounts.forEach((n,k)=>{if(!order.includes(k))order.push(k);});
+    order.forEach(k=>defs.push([k,groupLabel(k),groupCounts.get(k)]));
+  }
   if(!defs.some(x=>x[0]===filter)) filter="all";
   const frag=document.createDocumentFragment();
-  defs.forEach(([key,label,count])=>{
+  defs.forEach(([key,label,count],i)=>{
+    if(i===swapAt)frag.appendChild(groupSwapButton());
     const b=document.createElement("button");
     b.type="button";
     b.className="tab"+(filter===key?" active":"");
@@ -768,7 +799,7 @@ function renderSummary(){
   const done=data.filter(x=>x.done).length;
   const remaining=Math.max(0,total-done);
   const percent=total ? Math.round((done/total)*100) : 0;
-  const scope=filter==="all" ? TX("Весь список") : filter==="todo" ? TX("Только невыполненные") : filter==="done" ? TX("Только выполненные") : filter==="task" ? TX("Только с заданиями") : filter.startsWith(GAS_FILTER) ? TagFormat.gasName(filter.slice(GAS_FILTER.length)) : `Unit ${filter}`;
+  const scope=filter==="all" ? TX("Весь список") : filter==="todo" ? TX("Только невыполненные") : filter==="done" ? TX("Только выполненные") : filter==="task" ? TX("Только с заданиями") : filter.includes(":") ? groupLabel(filter) : `Unit ${filter}`;
   $("summaryCount").textContent=TX("{0} из {1} выполнено",done,total);
   $("summaryPercent").textContent=`${percent}%`;
   $("summaryRemaining").textContent=TX("Осталось: {0}",remaining);
@@ -4073,6 +4104,7 @@ tabs.addEventListener("scroll",updateTabsFade,{passive:true});
 window.addEventListener("resize",updateTabsFade,{passive:true});
 (document.fonts?.ready||Promise.resolve()).then(updateTabsFade);
 tabs.addEventListener("click",e=>{
+  if(e.target.closest(".groupSwap")){swapGroupLabels();return;}
   const b=e.target.closest(".tab");
   if(!b)return;
   filter=b.dataset.filter||"all";
@@ -4283,7 +4315,7 @@ ${hpBook([["Начало",`
 <h3>Страницы</h3>
 <p>Отдельные списки — по установкам, сменам, объектам. Нажмите — открыть, <b>+</b> — новая. Удержите страницу — «Изменить» (название), «Выбрать» и «Удалить».</p>
 <h3>Фильтры и прогресс</h3>
-<p>Все, Задания, Выполненные, Невыполненные и по установке — по цифрам перед буквами тега (<span class="nw">2131-PT-102</span> → «2131»). Датчики загазованности — ещё и по веществу: <span class="nw">2131-GMT-101</span> → «Метан»; коды — в разделе «Газ», строка «Тэг — вещество». В скобках — сколько тегов. «Общий прогресс» считает всю страницу.</p>`],
+<p>Все, Задания, Выполненные, Невыполненные и по установке — по цифрам перед буквами тега (<span class="nw">2131-PT-102</span> → «2131»). Дальше — по буквам тега: давление (P), расход (F), температура (TT), уровень (L), клапаны (V) и вещество датчика загазованности: <span class="nw">2131-GMT-101</span> → «Метан». Круглая кнопка <b>⇄</b> меняет подписи: словами или буквами тега («Метан» ⇄ «GMT»). Коды веществ — в разделе «Газ», строка «Тэг — вещество». В скобках — сколько тегов. «Общий прогресс» считает всю страницу.</p>`],
 ["Кнопки",`
 <h3>Справа вверху</h3>
 <ul>
@@ -4580,7 +4612,7 @@ ${hpBook([["Start",`
 <h3>Pages</h3>
 <p>Separate lists — per unit, shift or site. Tap to open, <b>+</b> for a new one. Hold a page for “Edit” (name), “Select” and “Delete”.</p>
 <h3>Filters and progress</h3>
-<p>All, Tasks, Done, Pending and per unit — by the digits before the tag letters (<span class="nw">2131-PT-102</span> → “2131”). Gas detectors are also grouped by substance: <span class="nw">2131-GMT-101</span> → “Methane”; the codes are in the Gas section, “Tag — substance”. Brackets show the tag count. “Overall progress” counts the whole page.</p>`],
+<p>All, Tasks, Done, Pending and per unit — by the digits before the tag letters (<span class="nw">2131-PT-102</span> → “2131”). Next — by the tag letters: pressure (P), flow (F), temperature (TT), level (L), valves (V) and the gas detector substance: <span class="nw">2131-GMT-101</span> → “Methane”. The round <b>⇄</b> button switches the labels between words and tag letters (“Methane” ⇄ “GMT”). Substance codes are in the Gas section, “Tag — substance”. Brackets show the tag count. “Overall progress” counts the whole page.</p>`],
 ["Buttons",`
 <h3>Top right</h3>
 <ul>

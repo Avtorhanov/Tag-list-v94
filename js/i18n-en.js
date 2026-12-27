@@ -1111,7 +1111,11 @@ I.add({
 "Углекислый газ":"Carbon dioxide",
 "Моноэтаноламин":"Monoethanolamine",
 "2-аминоэтанол":"2-aminoethanol",
-"Пары дизельного топлива":"Diesel fuel vapour"
+"Пары дизельного топлива":"Diesel fuel vapour",
+// v136: тэг-лист — группы по буквам тега и кнопка ⇄
+"Клапаны":"Valves",
+"Показать буквы тегов: GMT, P":"Show tag letters: GMT, P",
+"Показать названия: Метан, Давление":"Show names: Methane, Pressure"
 });
 
 I._init();
