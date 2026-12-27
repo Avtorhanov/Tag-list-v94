@@ -2680,3 +2680,24 @@ body.camera-open{overflow:hidden}
 .edgeSwipeHint .eshArrow{font-size:1.35em;line-height:.8;font-weight:600}
 :root[data-theme]:not([data-theme="light"]) .edgeSwipeHint.ready{background:var(--soft);color:var(--accent-strong);border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.edgeSwipeHint,.edgeSwipeHint.show{transition:none}}
+
+/* ===== v134 — «Газ»: строка «Тэг — вещество» с выпадающей таблицей ===== */
+.gasTags{margin:0 0 10px;background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);color:var(--text);overflow:hidden;overflow-anchor:none}
+:root[data-theme="dark"] .gasTags{background:#121212}
+.gasTagsHead{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--text);font-size:calc(14px * var(--fontScale));font-weight:750;text-align:left;cursor:pointer}
+.gasTagsHead>span{flex:1 1 auto;min-width:0}
+.gasTagsHead>i{color:var(--muted);font:500 calc(11px * var(--fontScale)) var(--f-mono)}
+.gasTagsHead .btnIcon{color:var(--accent-strong);transition:transform .28s var(--ui-ease)}
+.gasTagsHead:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.gasTags.open .gasTagsHead .btnIcon{transform:rotate(180deg)}
+.gasTagsPanel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .28s var(--ui-ease),opacity .2s ease,visibility 0s linear .28s}
+.gasTags.open .gasTagsPanel{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.gasTagsClip{min-height:0;overflow:hidden}
+.gasTagsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,auto);grid-auto-flow:column;gap:0 14px;margin:0;padding:0 12px 8px;list-style:none}
+.gasTagsList li{display:grid;grid-template-columns:calc(38px * var(--fontScale)) minmax(0,1fr);align-items:center;gap:6px;min-height:36px;padding:3px 0;border-top:1px solid var(--line)}
+.gasTagsList b{color:var(--accent-strong);font:600 calc(13px * var(--fontScale)) var(--f-mono);letter-spacing:-.3px}
+.gasTagsList span{min-width:0;font-size:calc(12.5px * var(--fontScale));font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+.gasTagsList i{display:block;color:var(--muted);font-size:.9em;font-style:normal;font-weight:500}
+.gasTagsList sub{font-size:.75em;line-height:0}
+@media (min-width:700px){.gasTagsList{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(6,auto)}}
+@media (prefers-reduced-motion:reduce){.gasTagsPanel,.gasTagsHead .btnIcon{transition:none}}

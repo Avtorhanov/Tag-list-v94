@@ -71,6 +71,18 @@ const GASES=[
   {id:"o2",name:"Кислород",f:"O2",note:"в атмосферном воздухе ≈ 20,9 % об.",g:"tox"},
   {id:"custom",name:"Свой газ",f:"",g:"user"}
 ];
+// v134: буквенные коды датчиков загазованности «тэг — вещество» (установка пиролиза).
+const TAG_GASES=[
+  ["GOT","O2","Кислород"],["GET","C2H4","Этилен"],["GGDT","C2H6S2","Диметилдисульфид"],
+  ["GPT","C3H6","Пропилен"],["GKT","C3H8","Пропан"],["GRT","C4H10","Бутан"],
+  ["GGET","C4H6","Бутадиен"],["GGT","C6H14","Гексан"],["GBT","C6H6","Бензол"],
+  ["GIT","CH3OH","Метанол"],["GMT","CH4","Метан"],["GYT","CO","Окись углерода"],
+  ["GCT","CO2","Углекислый газ"],["GHT","H2","Водород"],["GGGT","H2S","Сероводород"],
+  ["GGFT","C2H7NO","Моноэтаноламин","2-аминоэтанол"],["GNT","C2H6","Этан"],["GZT","","Пары дизельного топлива"]
+];
+// Места переноса длинных названий (мягкий дефис) — чтобы слово не рвалось где попало.
+const TAG_SHY=/(Диметил|Моноэтанол|Сероводо|Угле(?=кисл)|амино(?=этанол)|Monoethanol|amino(?=ethanol)|дизель(?=ного))/g;
+const tagName=t=>esc(TX(t)).replace(TAG_SHY,"$1\u00AD").replace("2-","2\u2011");
 const QUICK=["ch4","c2h6","c2h4","c3h8","c3h6","h2","h2s","co","nh3","o2"];
 const UNITS=[
   {id:"ppm",label:"ppm",title:"миллионные доли (млн⁻¹)"},
@@ -230,6 +242,7 @@ function unitBlockReason(unit,c){
 
 // ---------------------------------------------------------------- разметка
 const ICON={
+  chev:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg>',
   copy:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"></rect><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"></path></svg>',
   send:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"></path><path d="m21 3-6.5 18-4-7.5L3 9.5Z"></path></svg>',
   down:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15"></path><path d="m6 13 6 6 6-6"></path></svg>',
@@ -250,7 +263,15 @@ function template(){
   const presets=PRESETS.map(p=>chip("gasPresetBtn",`data-preset="${p.id}" title="${esc(TX(p.title))}"`,esc(NUM(TX(p.label))))).join("");
   const scale=SCALE_UNITS.map(id=>chip("gasScaleBtn",`data-scale="${id}" role="radio" aria-checked="false"`,esc(uLabel(id)))).join("");
   const pUnits=Object.entries(P_UNITS).map(([id,u])=>`<option value="${id}">${esc(TX(u.label))}</option>`).join("");
+  const tagRows=TAG_GASES.map(([tag,f,name,alt])=>{
+    const sub=[f?subHtml(f):"",alt?tagName(alt):""].filter(Boolean).join(" · ");
+    return `<li><b>${tag}</b><span>${tagName(name)}${sub?`<i>${sub}</i>`:""}</span></li>`;
+  }).join("");
   return `
+<section class="gasTags" id="gasTags">
+  <button type="button" class="gasTagsHead" id="gasTagsToggle" aria-expanded="false" aria-controls="gasTagsPanel"><span>${TX("Тэг — вещество")}</span><i>${TX("Пиролиз")}</i>${ICON.chev}</button>
+  <div class="gasTagsPanel" id="gasTagsPanel"><div class="gasTagsClip"><ul class="gasTagsList">${tagRows}</ul></div></div>
+</section>
 <div class="gasGrid">
   <div class="gasCol">
     <section class="gasCard gasO1" aria-labelledby="gasSubstanceTitle">
@@ -648,6 +669,27 @@ function setOverride(field,value){
   persist();
 }
 
+// v134: строка «Тэг — вещество» — выпадает по касанию, сворачивается повторным касанием
+// или прокруткой вниз. Если таблица не помещается на экран (крупный шрифт, альбомный вид),
+// прокрутка сначала даёт дочитать её до конца и только потом сворачивает.
+const TAGS_SCROLL_PX=24;
+let tagsScrollBase=0;
+function setTagsOpen(on){
+  const box=root&&root.querySelector("#gasTags");
+  if(!box)return;
+  box.classList.toggle("open",on);
+  $("gasTagsToggle").setAttribute("aria-expanded",String(on));
+  window.removeEventListener("scroll",onTagsScroll);
+  if(on){tagsScrollBase=window.scrollY;window.addEventListener("scroll",onTagsScroll,{passive:true});}
+}
+function onTagsScroll(){
+  const y=window.scrollY;
+  if(y<tagsScrollBase){tagsScrollBase=Math.max(0,y);return;}
+  if(y-tagsScrollBase<TAGS_SCROLL_PX)return;
+  if($("gasTags").getBoundingClientRect().bottom>window.innerHeight)return;
+  setTagsOpen(false);
+}
+
 function bind(){
   root.addEventListener("click",e=>{
     const t=e.target.closest("button");
@@ -679,6 +721,7 @@ function bind(){
     }
     if(t.dataset.copyText){copyText(plain(t.dataset.copyText),TX("Скопировано: {0}",plain(t.dataset.copyText)));return;}
     switch(t.id){
+      case "gasTagsToggle":setTagsOpen(!$("gasTags").classList.contains("open"));break;
       case "gasParamsToggle":state.params=!state.params;persist();render();
         if(state.params)setTimeout(()=>$("gasLel")?.focus({preventScroll:false}),30);break;
       case "gasReset":delete state.overrides[state.gas];persist();
@@ -753,6 +796,7 @@ function mount(container,opts={}){
   root=container;build();
 }
 function build(){
+  setTagsOpen(false);
   els={};tagPicker=null;
   root.innerHTML=template();
   if(boundRoot!==root){bind();boundRoot=root;}
@@ -773,7 +817,7 @@ window.TagListGas={
   version:"100",
   mount,
   onShow(){refreshTagList();render();},
-  onHide(){flush();},
+  onHide(){flush();setTagsOpen(false);},
   // Для тестов и отладки.
   _api:{molarMass,parseNum,fmt,toFraction,fromFraction,namur,GASES,summaryText,get state(){return state;}}
 };

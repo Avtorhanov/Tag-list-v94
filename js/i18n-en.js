@@ -1099,7 +1099,19 @@ I.add({
 "Вставлено фото из буфера":"Photo pasted from the clipboard",
 "Вставлено фото из буфера: {0}":"Photos pasted from the clipboard: {0}",
 "Из буфера взят первый файл: {0}":"The first file from the clipboard was taken: {0}",
-"Что это? Простое объяснение":"What is this? A plain explanation"
+"Что это? Простое объяснение":"What is this? A plain explanation",
+// v134: «Газ» — таблица «тэг — вещество»
+"Тэг — вещество":"Tag — substance",
+"Пиролиз":"Pyrolysis",
+"Диметилдисульфид":"Dimethyl disulfide",
+"Бутан":"Butane",
+"Бутадиен":"Butadiene",
+"Гексан":"Hexane",
+"Окись углерода":"Carbon monoxide",
+"Углекислый газ":"Carbon dioxide",
+"Моноэтаноламин":"Monoethanolamine",
+"2-аминоэтанол":"2-aminoethanol",
+"Пары дизельного топлива":"Diesel fuel vapour"
 });
 
 I._init();
