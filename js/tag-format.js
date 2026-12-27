@@ -413,23 +413,48 @@
     ["GGFT","C2H7NO","Моноэтаноламин","2-аминоэтанол"],["GNT","C2H6","Этан"],["GZT","","Пары дизельного топлива"]
   ];
   const GAS_NAME=new Map(GAS_CODES.map(g=>[g[0],g[2]]));
+  // v136: приборы по измеряемой величине и клапаны: ключ → [буквы тега, название].
+  const VAR_GROUPS={P:["P","Давление"],F:["F","Расход"],T:["TT","Температура"],L:["L","Уровень"],V:["V","Клапаны"]};
   // Код — отдельная группа букв прямо перед номером: 2131-GMT-101, GMT101A, 2131GMT101.
-  const GAS_RE=/(?:^|[^A-ZА-ЯЁ])(G[A-Z]{2,3})(?=[-–—_. ]?\d)/;
-  const gasCache=new Map();                              // счётчики вкладок пересчитываются при каждой отметке
+  const CODE_RE=/(?:^|[^A-ZА-ЯЁ])([A-Z]{2,5})(?=[-–—_. ]?\d)/;
+  // KKS: вид прибора — вторая пара букв (10LBA10CP001 — давление, …AA001 — арматура).
+  const KKS_CODE=/^\d{1,2} ?[A-Z]{3} ?\d{2} ?([A-Z]{2}) ?\d{3}/;
+  const KKS_VAR={CP:"P",CF:"F",CT:"T",CL:"L",AA:"V"};
+  function groupKey(tag){
+    const v=norm(tag).trim(),k=v.match(KKS_CODE);
+    if(k)return KKS_VAR[k[1]]?"var:"+KKS_VAR[k[1]]:"";
+    const m=v.match(CODE_RE);if(!m)return "";
+    const c=m[1];
+    if(GAS_NAME.has(c))return "gas:"+c;
+    if(c==="INV")return "";                              // инвентарный номер
+    // Клапан — раньше величины: PV, FV, LV, TV, XV, PSV. V первой буквой — вибрация (VT, VE).
+    if(c.indexOf("V")>0)return "var:V";
+    // Температура — первая T или две T в любом месте: TT, TIT, TZT.
+    if(c[0]==="T"||c.split("T").length>2)return "var:T";
+    return VAR_GROUPS[c[0]]&&c[0]!=="V"?"var:"+c[0]:"";
+  }
+  const groupCache=new Map();                            // счётчики вкладок пересчитываются при каждой отметке
   const api={
     GAS_CODES,
-    // Код датчика загазованности в теге («GMT») или "" — у остальных приборов.
-    gasOf(tag){
+    // v136: группа тега для вкладок тэг-листа: «gas:GMT», «var:P» или "".
+    groupOf(tag){
       const key=String(tag||"");
-      let c=gasCache.get(key);
-      if(c===undefined){
-        const m=norm(key).match(GAS_RE);c=m&&GAS_NAME.has(m[1])?m[1]:"";
-        if(gasCache.size>20000)gasCache.clear();
-        gasCache.set(key,c);
+      let g=groupCache.get(key);
+      if(g===undefined){
+        g=groupKey(key);
+        if(groupCache.size>20000)groupCache.clear();
+        groupCache.set(key,g);
       }
-      return c;
+      return g;
     },
-    gasName(code){return GAS_NAME.has(code)?TX(GAS_NAME.get(code)):"";},
+    // Подпись группы: словом («Метан», «Давление») или буквами тега («GMT», «P»).
+    groupLabel(key,byTag){
+      const [kind,id]=String(key||"").split(":");
+      if(kind==="var"&&VAR_GROUPS[id])return byTag?VAR_GROUPS[id][0]:TX(VAR_GROUPS[id][1]);
+      if(kind==="gas"&&GAS_NAME.has(id))return byTag?id:TX(GAS_NAME.get(id));
+      return "";
+    },
+    GROUP_ORDER:Object.keys(VAR_GROUPS).map(k=>"var:"+k),
     FORMATS,MODES,PRESETS,norm,scan,single,fromExample,describe,hint,
     get mode(){return st.mode;},
     get state(){return st;},
