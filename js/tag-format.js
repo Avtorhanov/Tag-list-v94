@@ -403,7 +403,33 @@
   // Список — не перечень КИП (набор, любой текст, общий образец): без установок и без принудительных заглавных букв.
   const isGeneric=()=>st.mode==="free"||st.mode==="preset"||(st.mode==="custom"&&custom.ok&&custom.generic);
 
+  // v135: коды датчиков загазованности: [код, формула, вещество, второе название].
+  const GAS_CODES=[
+    ["GOT","O2","Кислород"],["GET","C2H4","Этилен"],["GGDT","C2H6S2","Диметилдисульфид"],
+    ["GPT","C3H6","Пропилен"],["GKT","C3H8","Пропан"],["GRT","C4H10","Бутан"],
+    ["GGET","C4H6","Бутадиен"],["GGT","C6H14","Гексан"],["GBT","C6H6","Бензол"],
+    ["GIT","CH3OH","Метанол"],["GMT","CH4","Метан"],["GYT","CO","Окись углерода"],
+    ["GCT","CO2","Углекислый газ"],["GHT","H2","Водород"],["GGGT","H2S","Сероводород"],
+    ["GGFT","C2H7NO","Моноэтаноламин","2-аминоэтанол"],["GNT","C2H6","Этан"],["GZT","","Пары дизельного топлива"]
+  ];
+  const GAS_NAME=new Map(GAS_CODES.map(g=>[g[0],g[2]]));
+  // Код — отдельная группа букв прямо перед номером: 2131-GMT-101, GMT101A, 2131GMT101.
+  const GAS_RE=/(?:^|[^A-ZА-ЯЁ])(G[A-Z]{2,3})(?=[-–—_. ]?\d)/;
+  const gasCache=new Map();                              // счётчики вкладок пересчитываются при каждой отметке
   const api={
+    GAS_CODES,
+    // Код датчика загазованности в теге («GMT») или "" — у остальных приборов.
+    gasOf(tag){
+      const key=String(tag||"");
+      let c=gasCache.get(key);
+      if(c===undefined){
+        const m=norm(key).match(GAS_RE);c=m&&GAS_NAME.has(m[1])?m[1]:"";
+        if(gasCache.size>20000)gasCache.clear();
+        gasCache.set(key,c);
+      }
+      return c;
+    },
+    gasName(code){return GAS_NAME.has(code)?TX(GAS_NAME.get(code)):"";},
     FORMATS,MODES,PRESETS,norm,scan,single,fromExample,describe,hint,
     get mode(){return st.mode;},
     get state(){return st;},

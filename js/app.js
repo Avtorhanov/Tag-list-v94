@@ -424,12 +424,20 @@ function flushSave(){
 }
 
 
+// v135: вкладки по веществам — ключ фильтра «gas:GMT», код берётся из тега датчика загазованности.
+const GAS_FILTER="gas:";
+function gasCodeOf(tag){return window.TagFormat?.gasOf?.(tag)||"";}
+function isSavedFilter(f){
+  return ["all","task","done","todo"].includes(f)||(typeof f==="string"&&(/^\d{1,8}$/.test(f)||/^gas:G[A-Z]{2,3}$/.test(f)));
+}
+
 function visibleData(){
   const q = query.trim().toLowerCase();
   return data.filter(x => {
     const f = filter === "all" || (filter === "task" && !!String(x.task||"").trim()) ||
               (filter === "done" && x.done) || (filter === "todo" && !x.done) ||
-              String(x.unit) === filter;
+              String(x.unit) === filter ||
+              (filter.startsWith(GAS_FILTER) && GAS_FILTER+gasCodeOf(x.tag) === filter);
     const s = !q || x.tag.toLowerCase().includes(q) || String(x.unit).toLowerCase().includes(q);
     return f && s;
   });
@@ -450,18 +458,22 @@ function renderTabs(animate=true){
   // v95: все счётчики вкладок — за один проход по списку
   // (раньше — отдельный проход по всем тегам на каждую вкладку и каждую установку).
   const counts={all:data.length,task:0,todo:0,done:0};
-  const units=new Set(),unitCounts=new Map();
+  const units=new Set(),unitCounts=new Map(),gasCounts=new Map();
   for(const x of data){
     if(String(x.task||"").trim())counts.task++;
     if(x.done)counts.done++;else counts.todo++;
     const raw=String(x.unit),unit=raw.trim();
     if(unit)units.add(unit);
     unitCounts.set(raw,(unitCounts.get(raw)||0)+1);
+    const gas=gasCodeOf(x.tag);
+    if(gas)gasCounts.set(gas,(gasCounts.get(gas)||0)+1);
   }
   const defs = [["all",TX("Все"),counts.all]];
   if(counts.task) defs.push(["task",TX("Задания"),counts.task]);
   defs.push(["done",TX("Выполненные"),counts.done],["todo",TX("Невыполненные"),counts.todo]);
   units.forEach(u => defs.push([u,u,unitCounts.get(u)||0]));
+  // v135: после титулов — вещества датчиков загазованности: «Метан (3)».
+  gasCounts.forEach((n,code) => defs.push([GAS_FILTER+code,TagFormat.gasName(code),n]));
   if(!defs.some(x=>x[0]===filter)) filter="all";
   const frag=document.createDocumentFragment();
   defs.forEach(([key,label,count])=>{
@@ -756,7 +768,7 @@ function renderSummary(){
   const done=data.filter(x=>x.done).length;
   const remaining=Math.max(0,total-done);
   const percent=total ? Math.round((done/total)*100) : 0;
-  const scope=filter==="all" ? TX("Весь список") : filter==="todo" ? TX("Только невыполненные") : filter==="done" ? TX("Только выполненные") : filter==="task" ? TX("Только с заданиями") : `Unit ${filter}`;
+  const scope=filter==="all" ? TX("Весь список") : filter==="todo" ? TX("Только невыполненные") : filter==="done" ? TX("Только выполненные") : filter==="task" ? TX("Только с заданиями") : filter.startsWith(GAS_FILTER) ? TagFormat.gasName(filter.slice(GAS_FILTER.length)) : `Unit ${filter}`;
   $("summaryCount").textContent=TX("{0} из {1} выполнено",done,total);
   $("summaryPercent").textContent=`${percent}%`;
   $("summaryRemaining").textContent=TX("Осталось: {0}",remaining);
@@ -1527,7 +1539,7 @@ function validateImportedState(parsed){
   return {
     pages:normalized,activePageId:active,
     title:String(parsed.title||parsed.document?.title||"Tag list").trim()||"Tag list",
-    filter:["all","task","done","todo"].includes(parsed.filter)||(typeof parsed.filter==="string"&&/^\d{1,8}$/.test(parsed.filter))?parsed.filter:"all",
+    filter:isSavedFilter(parsed.filter)?parsed.filter:"all",
     query:typeof parsed.query==="string"?parsed.query:"",
     theme:String(parsed.theme||"light")
   };
@@ -3966,7 +3978,7 @@ let docTitle = loadDocumentTitle();
 let pages = loadPages();
 let activePageId = loadActivePageId();
 let data = getActivePage().data;
-let filter = ["all","task","done","todo"].includes(sharedState?.filter) || (typeof sharedState?.filter==="string" && /^\d{1,8}$/.test(sharedState.filter)) ? sharedState.filter : "all";
+let filter = isSavedFilter(sharedState?.filter) ? sharedState.filter : "all";
 let query = typeof sharedState?.query==="string" ? sharedState.query : "";
 let pageManageMode = false;
 let selectedPageIds = new Set();
@@ -4271,7 +4283,7 @@ ${hpBook([["Начало",`
 <h3>Страницы</h3>
 <p>Отдельные списки — по установкам, сменам, объектам. Нажмите — открыть, <b>+</b> — новая. Удержите страницу — «Изменить» (название), «Выбрать» и «Удалить».</p>
 <h3>Фильтры и прогресс</h3>
-<p>Все, Задания, Выполненные, Невыполненные и по установке — по цифрам перед буквами тега (<span class="nw">2131-PT-102</span> → «2131»). В скобках — сколько тегов. «Общий прогресс» считает всю страницу.</p>`],
+<p>Все, Задания, Выполненные, Невыполненные и по установке — по цифрам перед буквами тега (<span class="nw">2131-PT-102</span> → «2131»). Датчики загазованности — ещё и по веществу: <span class="nw">2131-GMT-101</span> → «Метан»; коды — в разделе «Газ», строка «Тэг — вещество». В скобках — сколько тегов. «Общий прогресс» считает всю страницу.</p>`],
 ["Кнопки",`
 <h3>Справа вверху</h3>
 <ul>
@@ -4568,7 +4580,7 @@ ${hpBook([["Start",`
 <h3>Pages</h3>
 <p>Separate lists — per unit, shift or site. Tap to open, <b>+</b> for a new one. Hold a page for “Edit” (name), “Select” and “Delete”.</p>
 <h3>Filters and progress</h3>
-<p>All, Tasks, Done, Pending and per unit — by the digits before the tag letters (<span class="nw">2131-PT-102</span> → “2131”). Brackets show the tag count. “Overall progress” counts the whole page.</p>`],
+<p>All, Tasks, Done, Pending and per unit — by the digits before the tag letters (<span class="nw">2131-PT-102</span> → “2131”). Gas detectors are also grouped by substance: <span class="nw">2131-GMT-101</span> → “Methane”; the codes are in the Gas section, “Tag — substance”. Brackets show the tag count. “Overall progress” counts the whole page.</p>`],
 ["Buttons",`
 <h3>Top right</h3>
 <ul>
