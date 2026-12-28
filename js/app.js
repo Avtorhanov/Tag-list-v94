@@ -4393,7 +4393,7 @@ ${hpBook([["Единицы",`
 <h3>4. Результат</h3>
 <p>Все единицы сразу; нажмите строку — значение скопируется. Ниже — доля ПДК и ток по шкале из блока «Сигнал». «Тэг для задания» и «В задание» — дописать результат в задание тега (нет тега — он создаётся). Копировать и «Отправить» — текст результата.</p>
 <h3>5. Допустимая погрешность</h3>
-<p>Тип сенсора, модель, температура и давление на месте → на сколько прибор вправе ошибиться. Подробно — вкладка «Допуск».</p>
+<p>Сенсор и модель — из списка или кнопкой, как газ; температура и давление на месте → на сколько прибор вправе ошибиться. Подробно — вкладка «Допуск».</p>
 <h3>6. Сигнал 4–20 мА</h3>
 <p>Шкала прибора: начало (4 мА), конец (20 мА) и единица. Ток и значение пересчитываются в обе стороны. «Из расчёта» и «В расчёт» — обмен с блоком «Концентрация». Состояние сигнала — по NAMUR NE 43:</p>
 ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
@@ -4406,9 +4406,9 @@ ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
 <h3>Какой сенсор выбрать</h3>
 <dl class="hpGloss">
 <dt>ИК</dt><dd>инфракрасный: газ поглощает свет. Метан, этан, этилен, пропан, пропилен и другие углеводороды. Работает без кислорода. <b>Водород не видит.</b></dd>
-<dt>Термокат.</dt><dd>термокаталитический: газ сгорает на нагретой бусинке. Любые горючие, включая водород. Нужен кислород; силикон и сера «отравляют» сенсор — он молча теряет чувствительность.</dd>
-<dt>Эл.-хим.</dt><dd>электрохимический: реакция в ячейке даёт ток. Токсичные (H₂S, CO, NH₃, Cl₂, SO₂) и кислород.</dd>
-<dt>Свой</dt><dd>любой прибор, которого нет в списке, в том числе фотоионизационный (ФИД) и полупроводниковый: впишите погрешность из паспорта. «Доля на 10 °C» — например 0,5: на каждые 10 °C добавляется половина основной. Если в паспорте погрешность приведённая (% от шкалы), переведите её: 5 % от шкалы 0–100 ppm = 5 ppm.</dd>
+<dt>Термокаталитический</dt><dd>газ сгорает на нагретой бусинке. Любые горючие, включая водород. Нужен кислород; силикон и сера «отравляют» сенсор — он молча теряет чувствительность.</dd>
+<dt>Электрохимический</dt><dd>реакция в ячейке даёт ток. Токсичные (H₂S, CO, NH₃, Cl₂, SO₂) и кислород.</dd>
+<dt>Свой паспорт</dt><dd>любой прибор, которого нет в списке, в том числе фотоионизационный (ФИД) и полупроводниковый: впишите погрешность из паспорта. «Доля на 10 °C» — например 0,5: на каждые 10 °C добавляется половина основной. Если в паспорте погрешность приведённая (% от шкалы), переведите её: 5 % от шкалы 0–100 ppm = 5 ppm.</dd>
 </dl>
 <h3>Температура и давление на месте</h3>
 <p><b>Основная</b> погрешность действует в нормальных условиях: 20 ± 5 °C и 101,3 ± 4 кПа (730–790 мм рт. ст.). Холоднее, жарче, другое давление — паспорт разрешает <b>дополнительную</b>. Давление вводите местное (с барометра или по прогнозу без приведения к уровню моря): на высоте оно ниже.</p>
@@ -4714,7 +4714,7 @@ ${hpBook([["Units",`
 <h3>4. Result</h3>
 <p>All units at once; tap a row to copy the value. Below — the OEL fraction and the current from the “Signal” scale. “Tag for task” and “To task” append the result to the tag’s task (a missing tag is created). Copy and “Send” — the result as text.</p>
 <h3>5. Permissible error</h3>
-<p>Sensor type, model, on-site temperature and pressure → how far off the detector may be. Details — the “Error” tab.</p>
+<p>Sensor and model — from the list or with a button, like the gas; on-site temperature and pressure → how far off the detector may be. Details — the “Error” tab.</p>
 <h3>6. 4–20 mA signal</h3>
 <p>Instrument scale: start (4 mA), end (20 mA) and unit. Current and value are converted both ways. “From result” and “To input” exchange values with the “Concentration” block. Signal status per NAMUR NE 43:</p>
 ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
@@ -4728,8 +4728,8 @@ ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
 <dl class="hpGloss">
 <dt>IR</dt><dd>infrared: the gas absorbs light. Methane, ethane, ethylene, propane, propylene and other hydrocarbons. Works without oxygen. <b>Does not see hydrogen.</b></dd>
 <dt>Catalytic</dt><dd>the gas burns on a heated bead. Any flammable gas, hydrogen included. Needs oxygen; silicone and sulphur poison the sensor — it silently loses sensitivity.</dd>
-<dt>Electrochem.</dt><dd>a reaction in the cell produces a current. Toxic gases (H₂S, CO, NH₃, Cl₂, SO₂) and oxygen.</dd>
-<dt>Own</dt><dd>any instrument not listed, including photoionisation (PID) and semiconductor: enter the error from its datasheet. “Share per 10 °C” — for example 0.5: each 10 °C adds half of the basic error. If the datasheet gives % of full scale, convert it: 5 % of a 0–100 ppm scale = 5 ppm.</dd>
+<dt>Electrochemical</dt><dd>a reaction in the cell produces a current. Toxic gases (H₂S, CO, NH₃, Cl₂, SO₂) and oxygen.</dd>
+<dt>Own datasheet</dt><dd>any instrument not listed, including photoionisation (PID) and semiconductor: enter the error from its datasheet. “Share per 10 °C” — for example 0.5: each 10 °C adds half of the basic error. If the datasheet gives % of full scale, convert it: 5 % of a 0–100 ppm scale = 5 ppm.</dd>
 </dl>
 <h3>Temperature and pressure on site</h3>
 <p>The <b>basic</b> error applies under normal conditions: 20 ± 5 °C and 101.3 ± 4 kPa (730–790 mmHg). Colder, hotter or another pressure — the datasheet allows an <b>additional</b> error. Enter the local pressure (from a barometer, not reduced to sea level): it is lower at altitude.</p>

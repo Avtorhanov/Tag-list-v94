@@ -2713,9 +2713,8 @@ body.camera-open{overflow:hidden}
 @keyframes groupSwapTurn{from{transform:rotate(-180deg)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.groupSwap.swapped svg{animation:none}}
 /* v137: «Газ» — допустимая погрешность по типу сенсора и условиям на месте. */
-.gasSensors{display:grid;grid-template-columns:.7fr 1.1fr 1.1fr .8fr;gap:5px;margin-bottom:8px}
-.gasSensors .tab{width:100%;min-width:0;min-height:36px;padding:6px 3px;text-align:center;font-size:calc(12.5px * var(--fontScale));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gasErrModel[hidden],.gasErrOwn[hidden]{display:none}
+.gasSensors{margin-bottom:9px}
+.gasErrOwn[hidden]{display:none}
 .gasErrOwn{display:grid;gap:8px}
 .gasErrParts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .gasErrParts span{display:grid;gap:1px;min-width:0;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--control,#f7f9fc)}

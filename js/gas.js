@@ -110,9 +110,9 @@ const LEL_IDS=GASES.filter(g=>g.g==="hc"||g.g==="aro").map(g=>g.id);
 const GOST_NAME="ГОСТ 8.618 — модель неизвестна";
 const SENSORS=[
   {id:"ir",label:"ИК",title:"Инфракрасный (оптический)"},
-  {id:"cat",label:"Термокат.",title:"Термокаталитический (термохимический)"},
-  {id:"ec",label:"Эл.-хим.",title:"Электрохимический"},
-  {id:"own",label:"Свой",title:"Любой прибор — значения из его паспорта"}
+  {id:"cat",label:"Термокаталитический",title:"Термокаталитический (термохимический)"},
+  {id:"ec",label:"Электрохимический",title:"Электрохимический"},
+  {id:"own",label:"Свой паспорт",title:"Любой прибор — значения из его паспорта"}
 ];
 const ERR_MODELS=[
   {id:"pir7000",s:"ir",name:"Dräger PIR 7000 · Polytron 5700",unit:"lel",kT:[.25,.25],kP:.3,tr:[-60,65],pr:[70,130],
@@ -303,7 +303,7 @@ function activeSensor(gasId){
 }
 function sensorReason(sensor,gasId){
   if(sensor==="ir"&&["h2","o2","cl2"].includes(gasId))return TX("ИК-сенсор этот газ не видит");
-  return TX("Для этого газа нет данных — выбери «Свой» и впиши из паспорта");
+  return TX("Для этого газа нет данных — выбери «Свой паспорт» и впиши значения");
 }
 function errModel(gasId){
   const sensor=activeSensor(gasId);
@@ -384,7 +384,7 @@ function template(){
   const presets=PRESETS.map(p=>chip("gasPresetBtn",`data-preset="${p.id}" title="${esc(TX(p.title))}"`,esc(NUM(TX(p.label))))).join("");
   const scale=SCALE_UNITS.map(id=>chip("gasScaleBtn",`data-scale="${id}" role="radio" aria-checked="false"`,esc(uLabel(id)))).join("");
   const pUnits=Object.entries(P_UNITS).map(([id,u])=>`<option value="${id}">${esc(TX(u.label))}</option>`).join("");
-  const sensors=SENSORS.map(x=>chip("gasSensorBtn",`data-sensor="${x.id}" role="radio" aria-checked="false" title="${esc(TX(x.title))}"`,esc(TX(x.label)))).join("");
+  const sensors=SENSORS.map(x=>chip("gasSensorBtn",`data-sensor="${x.id}" title="${esc(TX(x.title))}"`,esc(TX(x.label)))).join("");
   const ownUnits=OWN_UNITS.map(([id,l])=>`<option value="${id}">${esc(TX(l))}</option>`).join("");
   const tagRows=TAG_GASES.map(([tag,f,name,alt])=>{
     const sub=[f?subHtml(f):"",alt?tagName(alt):""].filter(Boolean).join(" · ");
@@ -459,9 +459,10 @@ function template(){
 
     <!-- v137: допустимая погрешность по типу сенсора и условиям на месте -->
     <section class="gasCard gasErrCard gasO4" aria-labelledby="gasErrTitle">
-      <div class="gasCardHead"><h2 id="gasErrTitle">${TX("Допустимая погрешность")}</h2><button type="button" class="gasLink" data-help-open="gas:2">${TX("Что это?")}</button></div>
-      <div class="gasSensors" role="radiogroup" aria-label="${TX("Тип сенсора")}">${sensors}</div>
-      <div class="field gasErrModel" id="gasErrModelField"><label class="gasSr" for="gasErrModel">${TX("Модель прибора")}</label><select id="gasErrModel"></select></div>
+      <div class="gasCardHead"><h2 id="gasErrTitle">${TX("Допустимая погрешность")}</h2><span class="gasHeadNote" id="gasErrGas"></span></div>
+      <!-- Как выбор газа: список «сенсор → модель» и под ним кнопки быстрого выбора. -->
+      <div class="field gasField"><label class="gasSr" for="gasErrModel">${TX("Сенсор и модель прибора")}</label><select id="gasErrModel"></select></div>
+      <div class="gasChips gasSensors" role="group" aria-label="${TX("Быстрый выбор сенсора")}">${sensors}</div>
       <div class="gasErrOwn" id="gasErrOwn" hidden>
         <div class="field"><label for="gasOwnD">${TX("Основная погрешность, ±")}</label>
           <div class="gasJoin"><input id="gasOwnD" inputmode="decimal" autocomplete="off"/><select id="gasOwnUnit" aria-label="${TX("Единица погрешности")}">${ownUnits}</select></div>
@@ -752,20 +753,25 @@ function renderError(c){
   const id=c.g.id,sensor=activeSensor(id),own=sensor==="own";
   root.querySelectorAll(".gasSensorBtn").forEach(b=>{
     const on=b.dataset.sensor===sensor,fits=sensorFits(b.dataset.sensor,id);
-    b.classList.toggle("active",on);b.setAttribute("aria-checked",String(on));
+    b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on));
     b.classList.toggle("gasOff",!fits);
     b.title=fits?TX(SENSORS.find(x=>x.id===b.dataset.sensor).title):sensorReason(b.dataset.sensor,id);
   });
-  $("gasErrModelField").hidden=own;$("gasErrOwn").hidden=!own;
+  $("gasErrOwn").hidden=!own;
+  $("gasErrGas").textContent=$("gasValueGas").textContent;
+  // В списке — только сенсоры и модели, у которых есть данные по выбранному газу.
+  const sel=$("gasErrModel");
+  if(sel.dataset.gas!==id){
+    sel.innerHTML=SENSORS.filter(x=>sensorFits(x.id,id)).map(x=>`<optgroup label="${esc(TX(x.title))}">${
+      x.id==="own"?`<option value="own">${esc(TX("Свой паспорт"))}</option>`:sensorModels(x.id,id).map(m=>`<option value="${m.id}">${esc(TX(m.name))}</option>`).join("")}</optgroup>`).join("");
+    sel.dataset.gas=id;
+  }
   const e=errorFor(c,currentFraction(c).x);
   if(own){
     const o=state.err.own;
     setInput("gasOwnD",o.d);setInput("gasOwnT",o.kT);setInput("gasOwnP",o.kP);$("gasOwnUnit").value=o.unit;
-  }else{
-    const sel=$("gasErrModel"),html=sensorModels(sensor,id).map(m=>`<option value="${m.id}">${esc(TX(m.name))}</option>`).join("");
-    if(sel.dataset.key!==sensor+id){sel.innerHTML=html;sel.dataset.key=sensor+id;}
-    sel.value=e.m.id;
   }
+  sel.value=own?"own":e.m.id;
   setInput("gasErrT",state.err.t);setInput("gasErrP",state.err.p);$("gasErrPUnit").value=state.pUnit;
   const box=$("gasErrOut");
   if(!e.ok){box.innerHTML=`<div class="gasEmpty">${esc(e.why)}</div>`;return;}
@@ -1022,7 +1028,12 @@ function bind(){
   root.addEventListener("change",e=>{
     const t=e.target;
     if(t.id==="gasSelect"){selectGas(t.value);t.blur();}
-    else if(t.id==="gasErrModel"){state.err.model[activeSensor(state.gas)]=t.value;persist();render();}
+    else if(t.id==="gasErrModel"){
+      const m=ERR_MODELS.find(x=>x.id===t.value);
+      state.err.sensor=m?m.s:"own";
+      if(m)state.err.model[m.s]=m.id;
+      persist();render();t.blur();
+    }
     else if(t.id==="gasOwnUnit"){state.err.own.unit=t.value;persist();render();}
     else if(t.id==="gasPUnit"||t.id==="gasErrPUnit"){
       // Давление пересчитывается в новую единицу — физическое значение сохраняется.
