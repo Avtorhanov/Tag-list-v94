@@ -4383,7 +4383,7 @@ ${hpBook([["Единицы",`
 </dl>
 <h3>Почему разные единицы</h3>
 <p>Горючие газы опасны взрывом — смотрят <b>% НКПР</b>. Токсичные отравляют задолго до НКПР — смотрят <b>ppm</b> или <b>мг/м³</b> и сравнивают с ПДК. Кислород и инертные газы — <b>% об.</b></p>`],
-["Как считать",`
+["Расчёт",`
 <h3>1. Вещество</h3>
 <p>Газ — из списка или кнопкой. «Параметры» — молярная масса, НКПР и ПДК: если в паспорте прибора НКПР другой, впишите его; «Справочные» вернут значения. «Свой газ» (в конце списка) — для смесей. Выбирайте тот газ, на который настроен прибор.</p>
 <h3>2. Концентрация</h3>
@@ -4392,10 +4392,34 @@ ${hpBook([["Единицы",`
 <p>Температура и абсолютное давление. ppm, % об. и % НКПР от них не зависят, а мг/м³ и г/м³ — зависят: холодный газ плотнее. Для сравнения с ПДК — кнопка <b>20 °C</b>.</p>
 <h3>4. Результат</h3>
 <p>Все единицы сразу; нажмите строку — значение скопируется. Ниже — доля ПДК и ток по шкале из блока «Сигнал». «Тэг для задания» и «В задание» — дописать результат в задание тега (нет тега — он создаётся). Копировать и «Отправить» — текст результата.</p>
-<h3>5. Сигнал 4–20 мА</h3>
+<h3>5. Допустимая погрешность</h3>
+<p>Сенсор и модель — из списка или кнопкой, как газ; температура и давление на месте → на сколько прибор вправе ошибиться. Подробно — вкладка «Допуск».</p>
+<h3>6. Сигнал 4–20 мА</h3>
 <p>Шкала прибора: начало (4 мА), конец (20 мА) и единица. Ток и значение пересчитываются в обе стороны. «Из расчёта» и «В расчёт» — обмен с блоком «Концентрация». Состояние сигнала — по NAMUR NE 43:</p>
 ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
 <p class="helpNote">Формулы и нормативы — кнопка «Источники и формулы» внизу страницы.</p>`],
+["Допуск",`
+<h3>Что показывает строка</h3>
+<p>Любой прибор ошибается, и паспорт говорит, на сколько ему <b>можно</b>. Введите концентрацию из баллона (ПГС) или порог сигнализации — карточка покажет, в каких пределах прибор <b>вправе</b> показать её или сработать.</p>
+<div class="hpEx"><span class="k">ПГС метана 50 % НКПР, 20 °C</span>ИК-датчик, ±5 % НКПР: исправный покажет <b>45…55 % НКПР</b> (11,2…12,8 мА при шкале 0–100). Показал 42 — нужна калибровка.</div>
+<div class="hpEx"><span class="k">Порог 20 % НКПР</span>При ±5 % НКПР сигнализация может сработать при <b>15…25 % НКПР</b>.</div>
+<h3>Какой сенсор выбрать</h3>
+<dl class="hpGloss">
+<dt>ИК</dt><dd>инфракрасный: газ поглощает свет. Метан, этан, этилен, пропан, пропилен и другие углеводороды. Работает без кислорода. <b>Водород не видит.</b></dd>
+<dt>Термокаталитический</dt><dd>газ сгорает на нагретой бусинке. Любые горючие, включая водород. Нужен кислород; силикон и сера «отравляют» сенсор — он молча теряет чувствительность.</dd>
+<dt>Электрохимический</dt><dd>реакция в ячейке даёт ток. Токсичные (H₂S, CO, NH₃, Cl₂, SO₂) и кислород.</dd>
+<dt>Свой паспорт</dt><dd>любой прибор, которого нет в списке, в том числе фотоионизационный (ФИД) и полупроводниковый: впишите погрешность из паспорта. «Доля на 10 °C» — например 0,5: на каждые 10 °C добавляется половина основной. Если в паспорте погрешность приведённая (% от шкалы), переведите её: 5 % от шкалы 0–100 ppm = 5 ppm.</dd>
+</dl>
+<h3>Температура и давление на месте</h3>
+<p><b>Основная</b> погрешность действует в нормальных условиях: 20 ± 5 °C и 101,3 ± 4 кПа (730–790 мм рт. ст.). Холоднее, жарче, другое давление — паспорт разрешает <b>дополнительную</b>. Давление вводите местное (с барометра или по прогнозу без приведения к уровню моря): на высоте оно ниже.</p>
+<div class="hpEx"><span class="k">Тот же метан 50 % НКПР на морозе −30 °C</span>PIR 7000: добавка 0,25 · 5 · 50/10 = 6,25. Итого <b>±11,3 % НКПР</b> → 38,75…61,25 % НКПР.</div>
+<details class="hpMore"><summary>Подробнее: почему давление влияет и что не так с ПГС</summary>
+<p><b>ПГС не меняется.</b> В паспорте баллона — доля (% об.), от погоды она не зависит. Меняется отклик: сенсор считает молекулы, а при низком давлении их в том же объёме меньше. Без компенсации 3,3 кПа — это около 3 % от показания.</p>
+<p><b>Поверка — в нормальных условиях.</b> По ГОСТ 8.618-2013: 20 ± 5 °C, влажность 30–80 %, 84–106 кПа, баллоны выдерживают в помещении не меньше 24 часов. Годность решают по основной погрешности. Итог «на месте» — для оценки показаний на установке, а не замена поверки.</p>
+<p><b>Как складывается.</b> Добавки суммируются по модулю — это худший случай. Обычно прибор ошибается меньше. Влажность и погрешность самой ПГС сюда не входят.</p>
+<p><b>Газ — тот, по которому поверен прибор.</b> На другом газе ошибка больше: ДАТ-М, поверенный по метану, на пропане и водороде — уже ±10 % НКПР.</p>
+</details>
+<p class="helpNote">Числа — из описаний типа и ГОСТ, список — в «Источниках и формулах» внизу страницы. Главный документ — паспорт вашего прибора.</p>`],
 ["Примеры",`
 <div class="hpEx"><span class="k">Метан: сколько это — 10 % НКПР</span>НКПР метана 4,4 % об. → 10 % НКПР = <b>0,44 % об.</b> = <b>4 400 ppm</b> ≈ 2 934 мг/м³ (20 °C). Это уже утечка, хотя до взрывоопасной смеси ещё в 10 раз.</div>
 <div class="hpEx"><span class="k">Сероводород: опасно ли 5 ppm</span>5 ppm H₂S при 20 °C = <b>7,08 мг/м³</b> — 71 % ПДК (10 мг/м³). Почему не % НКПР: НКПР H₂S 4 % об. = 40 000 ppm, а травит он уже на единицах ppm.</div>
@@ -4689,10 +4713,34 @@ ${hpBook([["Units",`
 <p>Temperature and absolute pressure. ppm, % vol and % LEL do not depend on them, mg/m³ and g/m³ do: cold gas is denser. For comparing with the OEL — the <b>20 °C</b> button.</p>
 <h3>4. Result</h3>
 <p>All units at once; tap a row to copy the value. Below — the OEL fraction and the current from the “Signal” scale. “Tag for task” and “To task” append the result to the tag’s task (a missing tag is created). Copy and “Send” — the result as text.</p>
-<h3>5. 4–20 mA signal</h3>
+<h3>5. Permissible error</h3>
+<p>Sensor and model — from the list or with a button, like the gas; on-site temperature and pressure → how far off the detector may be. Details — the “Error” tab.</p>
+<h3>6. 4–20 mA signal</h3>
 <p>Instrument scale: start (4 mA), end (20 mA) and unit. Current and value are converted both ways. “From result” and “To input” exchange values with the “Concentration” block. Signal status per NAMUR NE 43:</p>
 ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
 <p class="helpNote">Formulas and standards — the “Sources and formulas” button at the bottom of the page.</p>`],
+["Error",`
+<h3>What the row shows</h3>
+<p>Every detector is a little off, and its datasheet says by how much it <b>may</b> be. Enter the cylinder (test gas) concentration or an alarm level — the card shows the limits within which the detector <b>may</b> read or trip.</p>
+<div class="hpEx"><span class="k">Methane test gas 50 % LEL, 20 °C</span>IR detector, ±5 % LEL: a good one reads <b>45…55 % LEL</b> (11.2…12.8 mA on a 0–100 scale). It reads 42 — calibration is needed.</div>
+<div class="hpEx"><span class="k">Alarm level 20 % LEL</span>With ±5 % LEL the alarm may trip at <b>15…25 % LEL</b>.</div>
+<h3>Which sensor to choose</h3>
+<dl class="hpGloss">
+<dt>IR</dt><dd>infrared: the gas absorbs light. Methane, ethane, ethylene, propane, propylene and other hydrocarbons. Works without oxygen. <b>Does not see hydrogen.</b></dd>
+<dt>Catalytic</dt><dd>the gas burns on a heated bead. Any flammable gas, hydrogen included. Needs oxygen; silicone and sulphur poison the sensor — it silently loses sensitivity.</dd>
+<dt>Electrochemical</dt><dd>a reaction in the cell produces a current. Toxic gases (H₂S, CO, NH₃, Cl₂, SO₂) and oxygen.</dd>
+<dt>Own datasheet</dt><dd>any instrument not listed, including photoionisation (PID) and semiconductor: enter the error from its datasheet. “Share per 10 °C” — for example 0.5: each 10 °C adds half of the basic error. If the datasheet gives % of full scale, convert it: 5 % of a 0–100 ppm scale = 5 ppm.</dd>
+</dl>
+<h3>Temperature and pressure on site</h3>
+<p>The <b>basic</b> error applies under normal conditions: 20 ± 5 °C and 101.3 ± 4 kPa (730–790 mmHg). Colder, hotter or another pressure — the datasheet allows an <b>additional</b> error. Enter the local pressure (from a barometer, not reduced to sea level): it is lower at altitude.</p>
+<div class="hpEx"><span class="k">The same methane 50 % LEL at −30 °C</span>PIR 7000: adds 0.25 · 5 · 50/10 = 6.25. Total <b>±11.3 % LEL</b> → 38.75…61.25 % LEL.</div>
+<details class="hpMore"><summary>More: why pressure matters and what happens to the test gas</summary>
+<p><b>The test gas does not change.</b> The cylinder certificate gives a fraction (% vol), and weather does not affect it. The response changes: the sensor counts molecules, and at low pressure the same volume holds fewer. Without compensation 3.3 kPa is about 3 % of the reading.</p>
+<p><b>Verification is done under normal conditions.</b> GOST 8.618-2013: 20 ± 5 °C, humidity 30–80 %, 84–106 kPa, cylinders kept in the room for at least 24 hours. Pass or fail is decided by the basic error. The on-site total is for judging readings at the unit, not a replacement for verification.</p>
+<p><b>How it adds up.</b> Absolute values are summed — the worst case. A detector is usually closer. Humidity and the test gas uncertainty are not included.</p>
+<p><b>The gas is the one the detector was verified with.</b> Another gas gives a bigger error: a DAT-M verified with methane has ±10 % LEL on propane and hydrogen.</p>
+</details>
+<p class="helpNote">Figures come from type descriptions and GOST; the list is under “Sources and formulas” at the bottom of the page. Your instrument’s datasheet comes first.</p>`],
 ["Examples",`
 <div class="hpEx"><span class="k">Methane: what 10 % LEL means</span>Methane LEL 4.4 % vol → 10 % LEL = <b>0.44 % vol</b> = <b>4 400 ppm</b> ≈ 2 934 mg/m³ (20 °C). That is already a leak, though still 10 times below an explosive mixture.</div>
 <div class="hpEx"><span class="k">Hydrogen sulphide: is 5 ppm dangerous</span>5 ppm H₂S at 20 °C = <b>7.08 mg/m³</b> — 71 % of the OEL (10 mg/m³). Why not % LEL: the H₂S LEL is 4 % vol = 40 000 ppm, but it poisons at a few ppm.</div>

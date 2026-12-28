@@ -93,6 +93,58 @@ const PRESETS=[
   {id:"t25",label:"25 °C",t:25,p:101.325,title:"25 °C и 101,325 кПа"}
 ];
 
+// ---------------------------------------------------------------- v137: допустимая погрешность прибора
+// Числа — из описаний типа (Госреестр СИ) и руководств; список источников — SOURCES_HTML, «Источники и формулы».
+//   seg — участки диапазона: [верхняя граница, a, b, c] → предел основной погрешности a + b·(C − c) в единицах прибора;
+//   kT  — добавка на каждые 10 °C (доля основной): [ниже 20 °C, выше 20 °C]; kP — на каждые 3,3 кПа;
+//   abs:true — kT и kP заданы сразу в единицах прибора, а не долей; null — в источнике не нормированы;
+//   tr, pr — температура и давление, для которых эти добавки действуют.
+// Чего в источниках нет или что читается неоднозначно (фотоионизационные, Polytron 5000, CO₂) — не выдумано:
+// для таких приборов «Свой паспорт».
+const REL=(from,k)=>[from*k,k,from];                 // k — относительный предел на участке выше from
+const LEL5=[[50,5,0,0]],LEL5_10=[[50,5,0,0],[100,...REL(50,.1)]];
+const IR_FULL=["ch4","c2h6","c2h4","c3h8","c3h6","nc4h10"];
+const IR_HALF=["ic4h10","c5h12","c6h14","c7h16","c8h18","c6h6","c7h8","c8h10","c8h8","ch3oh","c2h5oh","acetone","eo"];
+const forGases=(ids,row)=>Object.fromEntries(ids.map(id=>[id,row]));
+const LEL_IDS=GASES.filter(g=>g.g==="hc"||g.g==="aro").map(g=>g.id);
+const GOST_NAME="ГОСТ 8.618 — модель неизвестна";
+const SENSORS=[
+  {id:"ir",label:"ИК",title:"Инфракрасный (оптический)"},
+  {id:"cat",label:"Термокаталитический",title:"Термокаталитический (термохимический)"},
+  {id:"ec",label:"Электрохимический",title:"Электрохимический"},
+  {id:"own",label:"Свой паспорт",title:"Любой прибор — значения из его паспорта"}
+];
+const ERR_MODELS=[
+  {id:"pir7000",s:"ir",name:"Dräger PIR 7000 · Polytron 5700",unit:"lel",kT:[.25,.25],kP:.3,tr:[-60,65],pr:[70,130],
+    gases:{...forGases(IR_FULL,LEL5_10),...forGases(IR_HALF,LEL5)}},
+  {id:"p5310",s:"ir",name:"Dräger Polytron 5310",unit:"lel",kT:[.8,.8],kP:.3,tr:[-60,65],pr:[70,130],
+    gases:forGases(["ch4","c3h8"],LEL5_10)},
+  {id:"dak",s:"ir",name:"ДАК (Аналитприбор)",unit:"lel",kT:[.25,.5],kP:.6,tr:[-40,80],pr:[84,106.7],
+    gases:forGases(["ch4","c3h8"],[[100,2.5,.05,0]])},
+  {id:"gostIr",s:"ir",name:GOST_NAME,unit:"lel",kT:null,kP:null,gases:forGases(LEL_IDS.filter(id=>id!=="c2h2"),LEL5_10)},
+  {id:"datm",s:"cat",name:"ДАТ-М (Аналитприбор)",unit:"lel",kT:[1,1],kP:.8,abs:true,tr:[-40,50],pr:[84,106.7],
+    gases:{ch4:LEL5,...forGases(["h2","c3h8","c6h14"],[[50,10,0,0]])},
+    notes:forGases(["h2","c3h8","c6h14"],"±10 % НКПР — если прибор поверен по метану")},
+  {id:"p5200",s:"cat",name:"Dräger Polytron 5200",unit:"lel",kT:[.5,.5],kP:.3,tr:[-50,85],pr:[80,110],
+    gases:forGases(["ch4","c3h8"],LEL5)},
+  {id:"gostCat",s:"cat",name:GOST_NAME,unit:"lel",kT:null,kP:null,gases:forGases([...LEL_IDS,"h2"],LEL5_10)},
+  {id:"dahm",s:"ec",name:"ДАХ-М (Аналитприбор)",unit:"mg",kT:[.6,.6],kP:.5,tr:[-30,45],pr:[84,106.7],
+    gases:{
+      co:[[20,5,0,0],[200,...REL(20,.25)]],
+      h2s:[[10,2,0,0],[40,2,.25,10]],
+      so2:[[10,2,0,0],[20,2,.25,10]],
+      cl2:[[1,.25,0,0],[25,...REL(1,.25)]],
+      nh3:[[20,5,0,0],[600,...REL(20,.25)]],
+      no2:[[2,.5,0,0],[10,.5,.17,2]],
+      hcl:[[30,...REL(5,.25)]],
+      o2:[[30,.9,0,0]]
+    },
+    over:{o2:{unit:"vol",kT:[1,1],kP:1,tr:[-20,45]},hcl:{from:5,tr:[-15,45]}}}
+];
+const OWN_UNITS=[["lel","% НКПР"],["mg","мг/м³"],["ppm","ppm"],["vol","% об."],["rel","% от показания"]];
+// Нормальные условия, в которых действует основная погрешность: (20 ± 5) °C и (101,3 ± 4) кПа.
+const NORM={t:20,dt:5,p:101.3,dp:4};
+
 const uLabel=id=>TX(unitById.get(id).label);
 const pLabel=id=>TX(P_UNITS[id].label);
 const gasById=new Map(GASES.map(g=>[g.id,g]));
@@ -140,7 +192,9 @@ const DEFAULT_STATE={
   gas:"ch4",value:"1000",unit:"ppm",t:"20",p:"101,325",pUnit:"kpa",
   overrides:{},custom:{name:"",M:"",lel:"",pdk:""},
   ma:{lo:"0",hi:"100",unit:"lel",mA:"12",val:"",last:"mA"},
-  params:false,tag:""
+  params:false,tag:"",
+  // v137: сенсор, модель по каждому сенсору, условия на месте, значения из своего паспорта
+  err:{sensor:"ir",model:{},t:"20",p:"101,325",own:{d:"5",unit:"lel",kT:"",kP:""}}
 };
 function loadState(){
   try{
@@ -150,9 +204,14 @@ function loadState(){
       s.overrides=raw.overrides&&typeof raw.overrides==="object"?raw.overrides:{};
       s.custom={...DEFAULT_STATE.custom,...(raw.custom||{})};
       s.ma={...DEFAULT_STATE.ma,...(raw.ma||{})};
+      const re=raw.err&&typeof raw.err==="object"?raw.err:null;   // до v137 поля нет — значения по умолчанию
+      s.err={...DEFAULT_STATE.err,...(re||{}),model:{...(re?.model||{})},own:{...DEFAULT_STATE.err.own,...(re?.own||{})}};
+      if(!SENSORS.some(x=>x.id===s.err.sensor))s.err.sensor="ir";
+      if(!OWN_UNITS.some(u=>u[0]===s.err.own.unit))s.err.own.unit="lel";
       if(!gasById.has(s.gas))s.gas="ch4";
       if(!unitById.has(s.unit))s.unit="ppm";
       if(!P_UNITS[s.pUnit])s.pUnit="kpa";
+      if(!raw.err)s.err.p=String(Number((101.325/P_UNITS[s.pUnit].k).toPrecision(6))).replace(".",",");
       if(!SCALE_UNITS.includes(s.ma.unit))s.ma.unit="lel";
       return s;
     }
@@ -234,6 +293,74 @@ function unitBlockReason(unit,c){
   return "";
 }
 
+// ---------------------------------------------------------------- v137: расчёт погрешности
+const sensorModels=(sensor,gasId)=>ERR_MODELS.filter(m=>m.s===sensor&&m.gases[gasId]);
+const sensorFits=(sensor,gasId)=>sensor==="own"||sensorModels(sensor,gasId).length>0;
+// Выбранный сенсор или, если для этого газа он не подходит, первый подходящий. Выбор пользователя не затирается.
+function activeSensor(gasId){
+  if(sensorFits(state.err.sensor,gasId))return state.err.sensor;
+  return SENSORS.find(x=>sensorFits(x.id,gasId)).id;
+}
+function sensorReason(sensor,gasId){
+  if(sensor==="ir"&&["h2","o2","cl2"].includes(gasId))return TX("ИК-сенсор этот газ не видит");
+  return TX("Для этого газа нет данных — выбери «Свой паспорт» и впиши значения");
+}
+function errModel(gasId){
+  const sensor=activeSensor(gasId);
+  if(sensor==="own"){
+    const o=state.err.own,num=v=>{const n=Math.abs(parseNum(v));return Number.isFinite(n)?n:null;};
+    const d=num(o.d),kT=num(o.kT),kP=num(o.kP),rel=o.unit==="rel";
+    const unit=rel?state.unit:o.unit;
+    return {sensor,name:TX("Свой паспорт"),unit,own:true,kT:kT==null?null:[kT,kT],kP,
+      seg:d>0?[[Infinity,rel?0:d,rel?d/100:0,0]]:null};
+  }
+  const list=sensorModels(sensor,gasId);
+  const m=list.find(x=>x.id===state.err.model[sensor])||list[0];
+  return {...m,...(m.over?.[gasId]||{}),sensor,name:TX(m.name),seg:m.gases[gasId],note:m.notes?.[gasId]||""};
+}
+// Предел погрешности для доли x: основная, добавки за температуру и давление, сумма, пределы показания.
+function errorFor(c,x){
+  const m=errModel(c.g.id),out={m,ok:false,why:""};
+  if(!m.seg){out.why=TX("Впиши основную погрешность из паспорта");return out;}
+  if(!unitAvailable(m.unit,c)){out.why=unitBlockReason(m.unit,c);return out;}
+  if(!Number.isFinite(x)||x<0){out.why=TX("Введи значение концентрации");return out;}
+  // мг/м³ в паспортах приборов — для 20 °C и 101,325 кПа, независимо от «Условий пересчёта».
+  const c20={...c,Vm:R*(T0+20)/101.325};
+  const C=fromFraction(x,m.unit,c20),eps=1e-9*Math.max(1,C);
+  const top=m.seg[m.seg.length-1][0],from=m.from||0;
+  if(C>top+eps||C<from-eps){out.why=TX("Вне диапазона измерения прибора: {0}",`${fmt(from)}–${fmt(top)} ${uLabel(m.unit)}`);return out;}
+  const [,a,b,z]=m.seg.find(q=>C<=q[0]+eps);
+  const base=a+b*(C-z);
+  const t=parseNum(state.err.t),pk=parseNum(state.err.p)*P_UNITS[state.pUnit].k;
+  if(!(t>-T0)||!(pk>0)){out.why=TX("Проверь температуру и давление");return out;}
+  const dT=Math.abs(t-NORM.t),dP=Math.abs(pk-NORM.p);
+  const unitK=m.abs?1:base;
+  // null — нужна поправка, но в источнике её нет.
+  const addT=dT<=NORM.dt+1e-9?0:(m.kT?unitK*m.kT[t<NORM.t?0:1]*dT/10:null);
+  const addP=dP<=NORM.dp+1e-9?0:(m.kP!=null?unitK*m.kP*dP/3.3:null);
+  const warn=[];
+  if(m.tr&&(t<m.tr[0]||t>m.tr[1]))warn.push(TX("Температура вне {0} °C — смотри паспорт прибора.",`${fmt(m.tr[0])}…${fmt(m.tr[1])}`));
+  if(m.pr&&(pk<m.pr[0]||pk>m.pr[1]))warn.push(TX("Давление вне {0} кПа — смотри паспорт прибора.",`${fmt(m.pr[0])}…${fmt(m.pr[1])}`));
+  if(addT==null||addP==null)warn.push(TX("Поправка на условия не учтена — возьми её из паспорта."));
+  const total=base+(addT||0)+(addP||0);
+  const lo=toFraction(Math.max(0,C-total),m.unit,c20),hi=toFraction(C+total,m.unit,c20);
+  return {...out,ok:true,C,base,addT,addP,total,lo,hi,t,pk,warn,partial:addT==null||addP==null,normal:addT===0&&addP===0};
+}
+const errNum=v=>fmt(v,3);
+const sensorLabel=id=>TX(SENSORS.find(x=>x.id===id).label);
+// Пределы показания в заданной единице: «15…25 % НКПР».
+function rangeText(e,unit,c){
+  const lo=fromFraction(e.lo,unit,c),hi=fromFraction(e.hi,unit,c);
+  return Number.isFinite(hi)?`${fmt(lo,4)}…${fmt(hi,4)} ${uLabel(unit)}`:"";
+}
+function rangeMa(e,c){
+  const s=maScale();
+  if(!s.ok||!unitAvailable(state.ma.unit,c))return "";
+  const cl=v=>Math.max(3.8,Math.min(20.5,v));          // дальше ток ограничен (NAMUR NE 43)
+  const v=[e.lo,e.hi].map(x=>cl(mAFor(fromFraction(x,state.ma.unit,c),s))).sort((a,b)=>a-b);
+  return v.every(Number.isFinite)?`${fmtFixed(v[0],2)}…${fmtFixed(v[1],2)} ${TX("мА")}`:"";
+}
+
 // ---------------------------------------------------------------- разметка
 const ICON={
   chev:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg>',
@@ -257,6 +384,8 @@ function template(){
   const presets=PRESETS.map(p=>chip("gasPresetBtn",`data-preset="${p.id}" title="${esc(TX(p.title))}"`,esc(NUM(TX(p.label))))).join("");
   const scale=SCALE_UNITS.map(id=>chip("gasScaleBtn",`data-scale="${id}" role="radio" aria-checked="false"`,esc(uLabel(id)))).join("");
   const pUnits=Object.entries(P_UNITS).map(([id,u])=>`<option value="${id}">${esc(TX(u.label))}</option>`).join("");
+  const sensors=SENSORS.map(x=>chip("gasSensorBtn",`data-sensor="${x.id}" title="${esc(TX(x.title))}"`,esc(TX(x.label)))).join("");
+  const ownUnits=OWN_UNITS.map(([id,l])=>`<option value="${id}">${esc(TX(l))}</option>`).join("");
   const tagRows=TAG_GASES.map(([tag,f,name,alt])=>{
     const sub=[f?subHtml(f):"",alt?tagName(alt):""].filter(Boolean).join(" · ");
     return `<li><b>${tag}</b><span>${tagName(name)}${sub?`<i>${sub}</i>`:""}</span></li>`;
@@ -301,7 +430,7 @@ function template(){
       <div class="gasWarn" id="gasWarn" role="status" hidden></div>
     </section>
 
-    <section class="gasCard gasO4" aria-labelledby="gasCondTitle">
+    <section class="gasCard gasO5" aria-labelledby="gasCondTitle">
       <div class="gasCardHead"><h2 id="gasCondTitle">${TX("Условия пересчёта")}</h2><span class="gasHeadNote" id="gasVm"></span></div>
       <div class="gasChips" role="group" aria-label="${TX("Типовые условия")}">${presets}</div>
       <div class="gasParamGrid gasCondGrid">
@@ -328,7 +457,33 @@ function template(){
       </div>
     </section>
 
-    <section class="gasCard gasO5" aria-labelledby="gasMaTitle">
+    <!-- v137: допустимая погрешность по типу сенсора и условиям на месте -->
+    <section class="gasCard gasErrCard gasO4" aria-labelledby="gasErrTitle">
+      <div class="gasCardHead"><h2 id="gasErrTitle">${TX("Допустимая погрешность")}</h2><span class="gasHeadNote" id="gasErrGas"></span></div>
+      <!-- Как выбор газа: список «сенсор → модель» и под ним кнопки быстрого выбора. -->
+      <div class="field gasField"><label class="gasSr" for="gasErrModel">${TX("Сенсор и модель прибора")}</label><select id="gasErrModel"></select></div>
+      <div class="gasChips gasSensors" role="group" aria-label="${TX("Быстрый выбор сенсора")}">${sensors}</div>
+      <div class="gasErrOwn" id="gasErrOwn" hidden>
+        <div class="field"><label for="gasOwnD">${TX("Основная погрешность, ±")}</label>
+          <div class="gasJoin"><input id="gasOwnD" inputmode="decimal" autocomplete="off"/><select id="gasOwnUnit" aria-label="${TX("Единица погрешности")}">${ownUnits}</select></div>
+        </div>
+        <div class="gasScaleRow">
+          <div class="field"><label for="gasOwnT">${TX("Доля на 10 °C")}</label><input id="gasOwnT" inputmode="decimal" autocomplete="off" placeholder="${IN("0,5")}"/></div>
+          <div class="field"><label for="gasOwnP">${TX("Доля на 3,3 кПа")}</label><input id="gasOwnP" inputmode="decimal" autocomplete="off" placeholder="${IN("0,3")}"/></div>
+        </div>
+      </div>
+      <div class="gasParamGrid gasCondGrid">
+        <div class="field"><label for="gasErrT">${TX("На месте, °C")}</label>
+          <div class="gasJoin"><input id="gasErrT" inputmode="decimal" autocomplete="off"/><button type="button" class="gasSign" id="gasErrTSign" aria-label="${TX("Сменить знак температуры")}" title="${TX("Плюс / минус")}">±</button></div>
+        </div>
+        <div class="field"><label for="gasErrP">${TX("Атм. давление")}</label>
+          <div class="gasJoin"><input id="gasErrP" inputmode="decimal" autocomplete="off"/><select id="gasErrPUnit" aria-label="${TX("Единица давления")}">${pUnits}</select></div>
+        </div>
+      </div>
+      <div class="gasErrOut" id="gasErrOut" aria-live="polite"></div>
+    </section>
+
+    <section class="gasCard gasO6" aria-labelledby="gasMaTitle">
       <div class="gasCardHead"><h2 id="gasMaTitle">${TX("Сигнал 4–20 мА")}</h2><span class="gasHeadNote">${TX("линейная шкала")}</span></div>
       <div class="gasScaleRow">
         <div class="field"><label for="gasLo">${TX("Начало шкалы")}</label><input id="gasLo" inputmode="decimal" autocomplete="off"/></div>
@@ -364,6 +519,28 @@ const SOURCES_HTML=`
 <div class="hF">% НКПР = % об. / НКПР · 100</div>
 <div class="hF">доля ПДК = мг/м³ / ПДК р.з.</div>
 <div class="hF">I = 4 + 16 · (C − C<sub>н</sub>) / (C<sub>в</sub> − C<sub>н</sub>), мА</div>
+<h3>Допустимая погрешность</h3>
+<div class="hF">Δ = Δ₀ + Δ<sub>T</sub> + Δ<sub>P</sub></div>
+<div class="hF">Δ<sub>T</sub> = Δ₀ · k<sub>T</sub> · |t − 20| / 10</div>
+<div class="hF">Δ<sub>P</sub> = Δ₀ · k<sub>P</sub> · |P − 101,3| / 3,3</div>
+<p>В пределах (20 ± 5) °C и (101,3 ± 4) кПа добавок нет. Складываются по модулю — худший случай. Влажность, вариация и мешающие газы не учтены.</p>
+<table class="hpTbl"><tr><th>Прибор</th><th>Δ₀</th><th>k<sub>T</sub></th><th>k<sub>P</sub></th></tr>
+<tr><td>PIR 7000, Polytron 5700</td><td>±5 % НКПР до 50; ±10 % отн. выше</td><td>0,25</td><td>0,3</td></tr>
+<tr><td>Polytron 5310</td><td>то же</td><td>0,8</td><td>0,3</td></tr>
+<tr><td>ДАК</td><td>±(2,5 + 0,05·C) % НКПР</td><td>0,25 ниже 20 °C; 0,5 выше</td><td>0,6</td></tr>
+<tr><td>Polytron 5200</td><td>±5 % НКПР до 50</td><td>0,5</td><td>0,3</td></tr>
+<tr><td>ДАТ-М</td><td>±5 % НКПР до 50</td><td>1 % НКПР</td><td>0,8 % НКПР</td></tr>
+<tr><td>ДАХ-М</td><td>по газу, мг/м³</td><td>0,6 (O₂ 1)</td><td>0,5 (O₂ 1)</td></tr></table>
+<h3>Источники погрешностей</h3>
+<ul class="hSrc">
+<li>Dräger PIR 7000 — описание типа, Госреестр СИ <span class="nw">53981-13</span>.</li>
+<li>Dräger Polytron 5200, 5310, 5700 — описание типа, Госреестр СИ <span class="nw">64222-16</span>.</li>
+<li>ДАК — Госреестр СИ <span class="nw">73660-18</span>; руководство <span class="nw">ИБЯЛ.418414.071-126 РЭ</span>.</li>
+<li>ДАТ-М — описание типа, Госреестр СИ <span class="nw">32941-15</span>.</li>
+<li>ДАХ-М — описание типа, Госреестр СИ <span class="nw">44423-10</span> (запись до 2015 г. — сверьте с паспортом своего прибора).</li>
+<li>Модель неизвестна — <span class="nw">ГОСТ 8.618-2013</span>: ±5 % НКПР до 50 % НКПР, ±10 % отн. выше; условия поверки 20 ± 5 °C, 30–80 %, 84–106 кПа.</li>
+</ul>
+<p>Описания типа — по номеру на сайте ФГИС «Аршин» (fgis.gost.ru) или all-pribors.ru.</p>
 <h3>Откуда данные</h3>
 <ul class="hSrc">
 <li>НКПР — <span class="nw">ГОСТ 31610.20-1-2020</span> <span class="nw">(IEC 60079-20-1)</span>, <span class="nw">ГОСТ Р 51330.19-99</span>.</li>
@@ -386,6 +563,28 @@ const SOURCES_HTML_EN=`
 <div class="hF">% LEL = % vol / LEL · 100</div>
 <div class="hF">OEL fraction = mg/m³ / OEL</div>
 <div class="hF">I = 4 + 16 · (C − C<sub>lo</sub>) / (C<sub>hi</sub> − C<sub>lo</sub>), mA</div>
+<h3>Permissible error</h3>
+<div class="hF">Δ = Δ₀ + Δ<sub>T</sub> + Δ<sub>P</sub></div>
+<div class="hF">Δ<sub>T</sub> = Δ₀ · k<sub>T</sub> · |t − 20| / 10</div>
+<div class="hF">Δ<sub>P</sub> = Δ₀ · k<sub>P</sub> · |P − 101.3| / 3.3</div>
+<p>Within (20 ± 5) °C and (101.3 ± 4) kPa nothing is added. Absolute values are summed — the worst case. Humidity, hysteresis and interfering gases are not included.</p>
+<table class="hpTbl"><tr><th>Instrument</th><th>Δ₀</th><th>k<sub>T</sub></th><th>k<sub>P</sub></th></tr>
+<tr><td>PIR 7000, Polytron 5700</td><td>±5 % LEL up to 50; ±10 % of reading above</td><td>0.25</td><td>0.3</td></tr>
+<tr><td>Polytron 5310</td><td>same</td><td>0.8</td><td>0.3</td></tr>
+<tr><td>DAK</td><td>±(2.5 + 0.05·C) % LEL</td><td>0.25 below 20 °C; 0.5 above</td><td>0.6</td></tr>
+<tr><td>Polytron 5200</td><td>±5 % LEL up to 50</td><td>0.5</td><td>0.3</td></tr>
+<tr><td>DAT-M</td><td>±5 % LEL up to 50</td><td>1 % LEL</td><td>0.8 % LEL</td></tr>
+<tr><td>DAKh-M</td><td>by gas, mg/m³</td><td>0.6 (O₂ 1)</td><td>0.5 (O₂ 1)</td></tr></table>
+<h3>Error sources</h3>
+<ul class="hSrc">
+<li>Dräger PIR 7000 — type description, Russian register <span class="nw">53981-13</span>.</li>
+<li>Dräger Polytron 5200, 5310, 5700 — type description, register <span class="nw">64222-16</span>.</li>
+<li>DAK — register <span class="nw">73660-18</span>; manual <span class="nw">ИБЯЛ.418414.071-126 РЭ</span>.</li>
+<li>DAT-M — type description, register <span class="nw">32941-15</span>.</li>
+<li>DAKh-M — type description, register <span class="nw">44423-10</span> (entry valid until 2015 — check against your instrument’s datasheet).</li>
+<li>Unknown model — <span class="nw">GOST 8.618-2013</span>: ±5 % LEL up to 50 % LEL, ±10 % of reading above; verification at 20 ± 5 °C, 30–80 %, 84–106 kPa.</li>
+</ul>
+<p>Type descriptions can be found by number at fgis.gost.ru or all-pribors.ru.</p>
 <h3>Data sources</h3>
 <ul class="hSrc">
 <li>LEL — <span class="nw">GOST 31610.20-1-2020</span> <span class="nw">(IEC 60079-20-1)</span>, <span class="nw">GOST R 51330.19-99</span>.</li>
@@ -525,6 +724,13 @@ function renderResults(c){
         <span class="gasRowLabel">${TX("Доля ПДК р.з.")}<i>${fmt(c.pdk,4)} ${TX("мг/м³")}</i></span><span class="gasRowValue">${fmt(k,4)} ×</span></button>`);
       if(k>=1){warn.push(TX("Превышение ПДК рабочей зоны."));danger=true;}
     }
+    // v137: допустимая погрешность — строкой в результате, разбор — в карточке ниже.
+    const e=errorFor(c,x);
+    if(e.ok){
+      const val=`±${errNum(e.total)} ${uLabel(e.m.unit)}`;
+      rows.push(`<button type="button" class="gasRow gasExtra gasErrRow" data-copy-text="${esc(`${val} (${rangeText(e,state.unit,c)})`)}" title="${TX("Нажми, чтобы скопировать")}">
+        <span class="gasRowLabel">${TX("Погрешность")}<i>${esc(sensorLabel(e.m.sensor))} · ${esc(rangeText(e,state.unit,c))}</i></span><span class="gasRowValue">${esc(val)}</span></button>`);
+    }
     const s=maScale();
     if(s.ok&&unitAvailable(state.ma.unit,c)){
       const sv=fromFraction(x,state.ma.unit,c);
@@ -541,6 +747,46 @@ function renderResults(c){
   w.hidden=!warn.length;
   w.textContent=warn.join(" ");
   w.classList.toggle("gasWarnDanger",danger);
+}
+// v137: карточка «Допустимая погрешность».
+function renderError(c){
+  const id=c.g.id,sensor=activeSensor(id),own=sensor==="own";
+  root.querySelectorAll(".gasSensorBtn").forEach(b=>{
+    const on=b.dataset.sensor===sensor,fits=sensorFits(b.dataset.sensor,id);
+    b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on));
+    b.classList.toggle("gasOff",!fits);
+    b.title=fits?TX(SENSORS.find(x=>x.id===b.dataset.sensor).title):sensorReason(b.dataset.sensor,id);
+  });
+  $("gasErrOwn").hidden=!own;
+  $("gasErrGas").textContent=$("gasValueGas").textContent;
+  // В списке — только сенсоры и модели, у которых есть данные по выбранному газу.
+  const sel=$("gasErrModel");
+  if(sel.dataset.gas!==id){
+    sel.innerHTML=SENSORS.filter(x=>sensorFits(x.id,id)).map(x=>`<optgroup label="${esc(TX(x.title))}">${
+      x.id==="own"?`<option value="own">${esc(TX("Свой паспорт"))}</option>`:sensorModels(x.id,id).map(m=>`<option value="${m.id}">${esc(TX(m.name))}</option>`).join("")}</optgroup>`).join("");
+    sel.dataset.gas=id;
+  }
+  const e=errorFor(c,currentFraction(c).x);
+  if(own){
+    const o=state.err.own;
+    setInput("gasOwnD",o.d);setInput("gasOwnT",o.kT);setInput("gasOwnP",o.kP);$("gasOwnUnit").value=o.unit;
+  }
+  sel.value=own?"own":e.m.id;
+  setInput("gasErrT",state.err.t);setInput("gasErrP",state.err.p);$("gasErrPUnit").value=state.pUnit;
+  const box=$("gasErrOut");
+  if(!e.ok){box.innerHTML=`<div class="gasEmpty">${esc(e.why)}</div>`;return;}
+  const u=uLabel(e.m.unit);
+  const add=v=>v==null?"?":(v===0?TX("норма"):`+${errNum(v)}`);
+  const units=[...new Set([e.m.unit,state.unit])].map(k=>rangeText(e,k,c)).concat(rangeMa(e,c)).filter(Boolean);
+  const notes=[...(e.m.note?[TX(e.m.note)]:[]),...e.warn];
+  box.innerHTML=`<div class="gasErrParts">
+    <span><i>${TX("Основная")}</i><b>±${errNum(e.base)}</b></span>
+    <span><i>${TX("Температура")}</i><b>${add(e.addT)}</b></span>
+    <span><i>${TX("Давление")}</i><b>${add(e.addP)}</b></span>
+    <span class="gasErrSum"><i>${TX("Итого")}</i><b>±${errNum(e.total)} ${esc(u)}</b></span>
+  </div>
+  <div class="gasErrRange"><i>${TX("Прибор вправе показать")}</i><b>${esc(units[0])}</b>${units.length>1?`<span>${units.slice(1).map(esc).join(" · ")}</span>`:""}</div>
+  ${notes.length?`<div class="mini gasErrNote">${notes.map(esc).join(" ")}</div>`:""}`;
 }
 function renderMa(c){
   const ma=state.ma,s=maScale(),unitLabel=uLabel(ma.unit);
@@ -575,7 +821,7 @@ function fmtPlain(x,sig){
 function render(){
   if(!root)return;
   const c=context();
-  renderGas(c);renderUnits(c);renderConditions(c);renderResults(c);renderMa(c);
+  renderGas(c);renderUnits(c);renderConditions(c);renderResults(c);renderError(c);renderMa(c);
 }
 
 // ---------------------------------------------------------------- действия
@@ -605,6 +851,8 @@ function summaryText(forTask=false){
     if(Number.isFinite(mA))extra.push(`${plain(fmtFixed(mA,2))} ${TX("мА")} (${TX("шкала {0}",`${plain(fmt(s.lo))}–${plain(fmt(s.hi))} ${uLabel(state.ma.unit)}`)})`);
   }
   if(extra.length)lines.push(extra.join("; "));
+  const e=errorFor(c,x);   // v137
+  if(e.ok)lines.push(plain(`${TX("Допустимая погрешность")}: ±${errNum(e.total)} ${uLabel(e.m.unit)} (${rangeText(e,state.unit,c)}) — ${sensorLabel(e.m.sensor)}, ${e.m.name}; ${TX("на месте {0} °C, {1} кПа",fmt(e.t,4),fmt(e.pk,5))}${e.partial?`; ${TX("без поправки на условия")}`:""}`));
   const cond=c.cond;
   const cParts=[`${plain(fmt(cond.t,4))} °C`,`${plain(fmt(cond.pRaw,6))} ${pLabel(state.pUnit)}`,`Vm ${plain(fmt(cond.Vm,5))} ${TX("л/моль")}`];
   if(c.lel>0)cParts.push(`${TX("НКПР")} ${plain(fmtLel(c.lel))} ${TX("% об.")}`);
@@ -684,6 +932,11 @@ function onTagsScroll(){
   setTagsOpen(false);
 }
 
+// На iPhone в цифровой клавиатуре нет минуса — знак меняется кнопкой.
+function flipSign(v){
+  const t=String(v||"").trim();
+  return t.startsWith("-")||t.startsWith("−")?t.replace(/^[-−]\s*/,""):`-${t||"0"}`;
+}
 function bind(){
   root.addEventListener("click",e=>{
     const t=e.target.closest("button");
@@ -699,6 +952,10 @@ function bind(){
       state.t=String(p.t);
       state.p=fmtPlain(p.p/P_UNITS[state.pUnit].k,6);
       persist();render();return;
+    }
+    if(t.dataset.sensor){
+      if(!sensorFits(t.dataset.sensor,state.gas)){toast(sensorReason(t.dataset.sensor,state.gas));return;}
+      state.err.sensor=t.dataset.sensor;persist();render();return;
     }
     if(t.dataset.scale){
       const c=context(),u=t.dataset.scale;
@@ -720,12 +977,8 @@ function bind(){
         if(state.params)setTimeout(()=>$("gasLel")?.focus({preventScroll:false}),30);break;
       case "gasReset":delete state.overrides[state.gas];persist();
         ["gasM","gasLel","gasPdk"].forEach(id=>{$(id).value="";});render();toast(TX("Восстановлены справочные значения"));break;
-      case "gasTSign":{
-        // На iPhone в цифровой клавиатуре нет минуса — знак меняется кнопкой.
-        const t=String(state.t||"").trim();
-        state.t=t.startsWith("-")||t.startsWith("−")?t.replace(/^[-−]\s*/,""):`-${t||"0"}`;
-        $("gasT").value=IN(state.t);persist();render();break;
-      }
+      case "gasTSign":state.t=flipSign(state.t);$("gasT").value=IN(state.t);persist();render();break;
+      case "gasErrTSign":state.err.t=flipSign(state.err.t);$("gasErrT").value=IN(state.err.t);persist();render();break;
       case "gasClear":state.value="";$("gasValue").value="";persist();render();$("gasValue").focus();break;
       case "gasCopy":{const s=summaryText();if(s)copyText(s,TX("Результат скопирован"));else toast(TX("Нет результата для копирования"));break;}
       case "gasShare":shareSummary();break;
@@ -754,6 +1007,11 @@ function bind(){
       case "gasValue":state.value=v;break;
       case "gasT":state.t=v;break;
       case "gasP":state.p=v;break;
+      case "gasErrT":state.err.t=v;break;
+      case "gasErrP":state.err.p=v;break;
+      case "gasOwnD":state.err.own.d=v;break;
+      case "gasOwnT":state.err.own.kT=v;break;
+      case "gasOwnP":state.err.own.kP=v;break;
       case "gasCustomName":state.custom.name=v;break;
       case "gasM":setOverride("M",v);break;
       case "gasLel":setOverride("lel",v);break;
@@ -770,11 +1028,20 @@ function bind(){
   root.addEventListener("change",e=>{
     const t=e.target;
     if(t.id==="gasSelect"){selectGas(t.value);t.blur();}
-    else if(t.id==="gasPUnit"){
+    else if(t.id==="gasErrModel"){
+      const m=ERR_MODELS.find(x=>x.id===t.value);
+      state.err.sensor=m?m.s:"own";
+      if(m)state.err.model[m.s]=m.id;
+      persist();render();t.blur();
+    }
+    else if(t.id==="gasOwnUnit"){state.err.own.unit=t.value;persist();render();}
+    else if(t.id==="gasPUnit"||t.id==="gasErrPUnit"){
       // Давление пересчитывается в новую единицу — физическое значение сохраняется.
-      const pk=parseNum(state.p)*P_UNITS[state.pUnit].k;
+      // v137: единица общая для «Условий пересчёта» и «На месте».
+      const k0=P_UNITS[state.pUnit].k,k1=P_UNITS[t.value].k;
+      const conv=v=>{const n=parseNum(v);return Number.isFinite(n)?fmtPlain(n*k0/k1,6):v;};
+      state.p=conv(state.p);state.err.p=conv(state.err.p);
       state.pUnit=t.value;
-      if(Number.isFinite(pk))state.p=fmtPlain(pk/P_UNITS[state.pUnit].k,6);
       persist();render();
     }
   });
@@ -813,6 +1080,6 @@ window.TagListGas={
   onShow(){refreshTagList();render();},
   onHide(){flush();setTagsOpen(false);},
   // Для тестов и отладки.
-  _api:{molarMass,parseNum,fmt,toFraction,fromFraction,namur,GASES,summaryText,get state(){return state;}}
+  _api:{molarMass,parseNum,fmt,toFraction,fromFraction,namur,errorFor,context,GASES,summaryText,get state(){return state;}}
 };
 })();

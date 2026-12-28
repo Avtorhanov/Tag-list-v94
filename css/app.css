@@ -2712,3 +2712,17 @@ body.camera-open{overflow:hidden}
 .groupSwap.swapped svg{animation:groupSwapTurn .28s var(--ui-ease)}
 @keyframes groupSwapTurn{from{transform:rotate(-180deg)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.groupSwap.swapped svg{animation:none}}
+/* v137: «Газ» — допустимая погрешность по типу сенсора и условиям на месте. */
+.gasSensors{margin-bottom:9px}
+.gasErrOwn[hidden]{display:none}
+.gasErrOwn{display:grid;gap:8px}
+.gasErrParts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.gasErrParts span{display:grid;gap:1px;min-width:0;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--control,#f7f9fc)}
+.gasErrParts i,.gasErrRange i{font-style:normal;color:var(--muted);font-size:calc(11.5px * var(--fontScale));font-weight:650}
+.gasErrParts b,.gasErrRange b{font-family:var(--f-mono);font-size:calc(15px * var(--fontScale));font-weight:600;letter-spacing:-.3px;overflow-wrap:anywhere}
+.gasErrParts .gasErrSum{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
+.gasErrRange{display:grid;gap:2px;margin-top:5px;padding:8px 10px;border:1px solid var(--accent);border-radius:11px;background:var(--soft)}
+.gasErrRange b{font-size:calc(18px * var(--fontScale))}
+.gasErrRange span{color:var(--muted);font-family:var(--f-mono);font-size:calc(12.5px * var(--fontScale))}
+.gasErrNote{margin-top:7px;line-height:1.35}
+@media (max-width:360px){.gasErrParts span{padding:6px 6px}.gasErrParts i{font-size:calc(11px * var(--fontScale))}}
