@@ -4406,20 +4406,19 @@ ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
 <h3>Какой сенсор выбрать</h3>
 <dl class="hpGloss">
 <dt>ИК</dt><dd>инфракрасный: газ поглощает свет. Метан, этан, этилен, пропан, пропилен и другие углеводороды. Работает без кислорода. <b>Водород не видит.</b></dd>
-<dt>Термокаталитический</dt><dd>газ сгорает на нагретой бусинке. Любые горючие, включая водород. Нужен кислород; силикон и сера «отравляют» сенсор — он молча теряет чувствительность.</dd>
 <dt>Электрохимический</dt><dd>реакция в ячейке даёт ток. Токсичные (H₂S, CO, NH₃, Cl₂, SO₂) и кислород.</dd>
-<dt>Свой паспорт</dt><dd>любой прибор, которого нет в списке, в том числе фотоионизационный (ФИД) и полупроводниковый: впишите погрешность из паспорта. «Доля на 10 °C» — например 0,5: на каждые 10 °C добавляется половина основной. Если в паспорте погрешность приведённая (% от шкалы), переведите её: 5 % от шкалы 0–100 ppm = 5 ppm.</dd>
+<dt>Свой паспорт</dt><dd>любой прибор, которого нет в списке, в том числе термокаталитический, фотоионизационный (ФИД) и полупроводниковый: впишите погрешность из паспорта. «Доля на 10 °C» — например 0,5: на каждые 10 °C добавляется половина основной. Если в паспорте погрешность приведённая (% от шкалы), переведите её: 5 % от шкалы 0–100 ppm = 5 ppm.</dd>
 </dl>
 <h3>Обозначение сенсора</h3>
-<p>АТОМ, Advant 2, ЭРИС-230: на сенсоре или в паспорте написано, например, <b>IR-CH4-50T</b>. IR — ИК, LEL или CT — термокаталитический, EC — электрохимический. 50 или 100 — диапазон, % НКПР. <b>T</b> в конце — точнее: ±3 % НКПР вместо ±5. Для EC выберите в списке строку с тем же обозначением: у H₂S допуск 10 или 15 % — смотря какой сенсор.</p>
+<p>АТОМ IR, Advant 2 IR EC, ЭРИС-210 IR: на сенсоре или в паспорте написано, например, <b>IR-CH4-50T</b>. IR — ИК, EC — электрохимический. 50 или 100 — диапазон, % НКПР. <b>T</b> в конце — точнее: ±3 % НКПР вместо ±5. Нужный вариант — в списке «Обозначение сенсора». Для EC выберите строку с тем же обозначением: у H₂S допуск 10 или 15 % — смотря какой сенсор.</p>
 <h3>Температура и давление на месте</h3>
 <p><b>Основная</b> погрешность действует в нормальных условиях: 20 ± 5 °C и 101,3 ± 4 кПа (730–790 мм рт. ст.). Холоднее, жарче, другое давление — паспорт разрешает <b>дополнительную</b>. Давление вводите местное (с барометра или по прогнозу без приведения к уровню моря): на высоте оно ниже.</p>
-<div class="hpEx"><span class="k">Тот же метан 50 % НКПР на морозе −30 °C</span>АТОМ, Advant 2 или ЭРИС-230 (±5 %): добавка 0,2 · 5 · 50/10 = 5. Итого <b>±10 % НКПР</b> → 40…60 % НКПР.</div>
+<div class="hpEx"><span class="k">Тот же метан 50 % НКПР на морозе −30 °C</span>Сенсор без «Т» (±5 %): добавка 0,2 · 5 · 50/10 = 5. Итого <b>±10 % НКПР</b> → 40…60 % НКПР.</div>
 <details class="hpMore"><summary>Подробнее: почему давление влияет и что не так с ПГС</summary>
 <p><b>ПГС не меняется.</b> В паспорте баллона — доля (% об.), от погоды она не зависит. Меняется отклик: сенсор считает молекулы, а при низком давлении их в том же объёме меньше. Без компенсации 3,3 кПа — это около 3 % от показания.</p>
 <p><b>Поверка — в нормальных условиях.</b> По ГОСТ 8.618-2013: 20 ± 5 °C, влажность 30–80 %, 84–106 кПа, баллоны выдерживают в помещении не меньше 24 часов. Годность решают по основной погрешности. Итог «на месте» — для оценки показаний на установке, а не замена поверки.</p>
 <p><b>Как складывается.</b> Добавки суммируются по модулю — это худший случай. Обычно прибор ошибается меньше. Влажность и погрешность самой ПГС сюда не входят.</p>
-<p><b>Газ — тот, по которому поверен прибор.</b> На другом газе ошибка больше: ДАТ-М, поверенный по метану, на пропане и водороде — уже ±10 % НКПР.</p>
+<p><b>Газ — тот, по которому поверен прибор.</b> На другом газе ошибка больше.</p>
 </details>
 <p class="helpNote">Числа — из описаний типа и ГОСТ, список — в «Источниках и формулах» внизу страницы. Главный документ — паспорт вашего прибора.</p>`],
 ["Примеры",`
@@ -4729,20 +4728,19 @@ ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
 <h3>Which sensor to choose</h3>
 <dl class="hpGloss">
 <dt>IR</dt><dd>infrared: the gas absorbs light. Methane, ethane, ethylene, propane, propylene and other hydrocarbons. Works without oxygen. <b>Does not see hydrogen.</b></dd>
-<dt>Catalytic</dt><dd>the gas burns on a heated bead. Any flammable gas, hydrogen included. Needs oxygen; silicone and sulphur poison the sensor — it silently loses sensitivity.</dd>
 <dt>Electrochemical</dt><dd>a reaction in the cell produces a current. Toxic gases (H₂S, CO, NH₃, Cl₂, SO₂) and oxygen.</dd>
-<dt>Own datasheet</dt><dd>any instrument not listed, including photoionisation (PID) and semiconductor: enter the error from its datasheet. “Share per 10 °C” — for example 0.5: each 10 °C adds half of the basic error. If the datasheet gives % of full scale, convert it: 5 % of a 0–100 ppm scale = 5 ppm.</dd>
+<dt>Own datasheet</dt><dd>any instrument not listed, including catalytic, photoionisation (PID) and semiconductor: enter the error from its datasheet. “Share per 10 °C” — for example 0.5: each 10 °C adds half of the basic error. If the datasheet gives % of full scale, convert it: 5 % of a 0–100 ppm scale = 5 ppm.</dd>
 </dl>
 <h3>Sensor marking</h3>
-<p>ATOM, Advant 2, ERIS-230: the sensor or its datasheet reads, for example, <b>IR-CH4-50T</b>. IR — infrared, LEL or CT — catalytic, EC — electrochemical. 50 or 100 — the range, % LEL. A final <b>T</b> means more accurate: ±3 % LEL instead of ±5. For EC pick the row with the same marking: for H₂S the limit is 10 or 15 % depending on the sensor.</p>
+<p>ATOM IR, Advant 2 IR EC, ERIS-210 IR: the sensor or its datasheet reads, for example, <b>IR-CH4-50T</b>. IR — infrared, EC — electrochemical. 50 or 100 — the range, % LEL. A final <b>T</b> means more accurate: ±3 % LEL instead of ±5. Pick the variant in the “Sensor marking” list. For EC pick the row with the same marking: for H₂S the limit is 10 or 15 % depending on the sensor.</p>
 <h3>Temperature and pressure on site</h3>
 <p>The <b>basic</b> error applies under normal conditions: 20 ± 5 °C and 101.3 ± 4 kPa (730–790 mmHg). Colder, hotter or another pressure — the datasheet allows an <b>additional</b> error. Enter the local pressure (from a barometer, not reduced to sea level): it is lower at altitude.</p>
-<div class="hpEx"><span class="k">The same methane 50 % LEL at −30 °C</span>ATOM, Advant 2 or ERIS-230 (±5 %): adds 0.2 · 5 · 50/10 = 5. Total <b>±10 % LEL</b> → 40…60 % LEL.</div>
+<div class="hpEx"><span class="k">The same methane 50 % LEL at −30 °C</span>Sensor without “T” (±5 %): adds 0.2 · 5 · 50/10 = 5. Total <b>±10 % LEL</b> → 40…60 % LEL.</div>
 <details class="hpMore"><summary>More: why pressure matters and what happens to the test gas</summary>
 <p><b>The test gas does not change.</b> The cylinder certificate gives a fraction (% vol), and weather does not affect it. The response changes: the sensor counts molecules, and at low pressure the same volume holds fewer. Without compensation 3.3 kPa is about 3 % of the reading.</p>
 <p><b>Verification is done under normal conditions.</b> GOST 8.618-2013: 20 ± 5 °C, humidity 30–80 %, 84–106 kPa, cylinders kept in the room for at least 24 hours. Pass or fail is decided by the basic error. The on-site total is for judging readings at the unit, not a replacement for verification.</p>
 <p><b>How it adds up.</b> Absolute values are summed — the worst case. A detector is usually closer. Humidity and the test gas uncertainty are not included.</p>
-<p><b>The gas is the one the detector was verified with.</b> Another gas gives a bigger error: a DAT-M verified with methane has ±10 % LEL on propane and hydrogen.</p>
+<p><b>The gas is the one the detector was verified with.</b> Another gas gives a bigger error.</p>
 </details>
 <p class="helpNote">Figures come from type descriptions and GOST; the list is under “Sources and formulas” at the bottom of the page. Your instrument’s datasheet comes first.</p>`],
 ["Examples",`
