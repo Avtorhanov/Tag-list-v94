@@ -97,97 +97,63 @@ const PRESETS=[
 // Числа — из описаний типа (Госреестр СИ) и руководств; список источников — SOURCES_HTML, «Источники и формулы».
 //   seg — участки диапазона: [верхняя граница, a, b, c] → предел основной погрешности a + b·(C − c) в единицах прибора;
 //   kT  — добавка на каждые 10 °C (доля основной): [ниже 20 °C, выше 20 °C]; kP — на каждые 3,3 кПа;
-//   abs:true — kT и kP заданы сразу в единицах прибора, а не долей; null — в источнике не нормированы;
+//   null — не задано (в «Своём паспорте» поле пустое);
 //   tr, pr — температура и давление, для которых эти добавки действуют.
-// Чего в источниках нет или что читается неоднозначно (фотоионизационные, Polytron 5000) — не выдумано:
+// Чего в источниках нет или что читается неоднозначно (фотоионизационные) — не выдумано:
 // для таких приборов «Свой паспорт».
-const REL=(from,k)=>[from*k,k,from];                 // k — относительный предел на участке выше from
-const LEL5=[[50,5,0,0]],LEL5_10=[[50,5,0,0],[100,...REL(50,.1)]];
-const IR_FULL=["ch4","c2h6","c2h4","c3h8","c3h6","nc4h10"];
-const IR_HALF=["ic4h10","c5h12","c6h14","c7h16","c8h18","c6h6","c7h8","c8h10","c8h8","ch3oh","c2h5oh","acetone","eo"];
+const LEL5=[[50,5,0,0]];
 const forGases=(ids,row)=>Object.fromEntries(ids.map(id=>[id,row]));
 const LEL_IDS=GASES.filter(g=>g.g==="hc"||g.g==="aro").map(g=>g.id);
-const GOST_NAME="Модель не знаю (допуск по ГОСТ 8.618)";
 const SENSORS=[
   {id:"ir",label:"ИК",title:"Инфракрасный (оптический)"},
-  {id:"cat",label:"Термокаталитический",title:"Термокаталитический (термохимический)"},
   {id:"ec",label:"Электрохимический",title:"Электрохимический"},
   {id:"own",label:"Свой паспорт",title:"Любой прибор — значения из его паспорта"}
 ];
-// v138: приборы объекта — МИРАКС АТОМ (84673-22), ЭРИС Advant 2 (81093-20), ДГС ЭРИС-230 / 210 (61055-15).
+// v138: приборы объекта; v139: только три модели — АТОМ IR (84673-22), ЭРИС Advant 2 IR EC (81093-20), ДГС ЭРИС-210 IR (61055-15).
+// Строка ERR_MODELS — вариант сенсора: dev — прибор, v — подпись варианта (второй список, если вариантов больше одного).
 // Сенсор с буквой «Т» в обозначении (IR-CH4-50T) — ±3 % НКПР, без неё — ±5 %. Добавка на 10 °C у всех 0,2;
 // на давление добавка не нормирована: 84…106,7 кПа — нормальные условия, поэтому kP:0.
-// Строки, где в описании типа % об. и % НКПР расходятся (АТОМ: LEL-i-C4H8-50T, LEL-C4H6-50T, IR-C7H16-100), не внесены.
+// IR-C7H16-100 у АТОМ не внесён: в описании типа % об. и % НКПР расходятся.
 const LEL3=[[50,3,0,0]],LEL5_100=[[100,5,0,0]];
 const without=(ids,...no)=>ids.filter(id=>!no.includes(id));
-const RU_K={kT:[.2,.2],kP:0,pr:[84,106.7]};
 const HI100="Выше 50 % НКПР — только для сенсора «-100»; у «-50» диапазон до 50 % НКПР.";
 const HI100T="Выше 50 % НКПР — только для сенсора «-100T»; у «-50T» диапазон до 50 % НКПР.";
 const ATOM100=["ch4","c2h6","c2h4","c2h2","c3h8","c3h6","nc4h10","ic4h10","ic4h8","c5h12","c6h14","c6h6","c7h8","eo"];
-const ATOM_IDS=without(LEL_IDS,"c8h10","c8h8");
-const ADV_T=without(LEL_IDS,"c8h10","c8h8"),DGS_T=without(LEL_IDS,"c8h10");
-const N_ATOM="МИРАКС АТОМ",N_ADV="ЭРИС Advant 2",N_DGS="ДГС ЭРИС-230 / 210";
-const N_T="{0} · сенсор «Т», ±3 %";
-const SITE_MODELS=[
-  {id:"atomIr",s:"ir",name:N_ATOM,tr:[-40,60],hi:HI100,gases:{...forGases(ATOM_IDS,LEL5),...forGases(ATOM100,LEL5_100)}},
-  {id:"atomIrT",s:"ir",name:N_T,arg:N_ATOM,tr:[-40,60],gases:forGases(["ch4","c3h8"],LEL3)},
-  {id:"advIr",s:"ir",name:N_ADV,tr:[-60,65],hi:HI100,gases:{...forGases(LEL_IDS,LEL5),ch4:[[50,5,0,0],[100,4,.02,0]],c3h8:LEL5_100}},
-  {id:"advIrT",s:"ir",name:N_T,arg:N_ADV,tr:[-60,65],hi:HI100T,gases:{...forGases(ADV_T,LEL3),...forGases(["ch4","c3h8"],[[50,3,0,0],[100,5,0,0]])}},
-  {id:"dgsIr",s:"ir",name:N_DGS,tr:[-60,65],hi:HI100,gases:{...forGases(LEL_IDS,LEL5),...forGases(["ch4","c3h8"],[[50,5,0,0],[100,4,.02,0]])}},
-  {id:"dgsIrT",s:"ir",name:N_T,arg:N_DGS,tr:[-60,65],hi:HI100T,gases:{...forGases(DGS_T,LEL3),...forGases(["ch4","c3h8"],[[50,3,0,0],[100,-.1,.062,0]])}},
-  {id:"co2x25",s:"ir",name:"{0} — АТОМ · Advant 2",arg:"IR-CO2-2,5",unit:"vol",tr:[-40,60],gases:{co2:[[.5,.05,0,0],[2.5,0,.1,0]]}},
-  {id:"co2x5",s:"ir",name:"{0} — АТОМ · Advant 2",arg:"IR-CO2-5",unit:"vol",tr:[-40,60],gases:{co2:[[2.5,.25,0,0],[5,0,.1,0]]}},
-  {id:"atomCat",s:"cat",name:N_ATOM,tr:[-40,60],gases:forGases([...ATOM_IDS,"h2"],LEL5)},
-  {id:"atomCatT",s:"cat",name:N_T,arg:N_ATOM,tr:[-40,60],gases:forGases([...without(ATOM_IDS,"ic4h8","c4h6"),"h2"],LEL3)},
-  {id:"advCat",s:"cat",name:N_ADV,tr:[-60,65],gases:forGases([...LEL_IDS,"h2"],LEL5)},
-  {id:"advCatT",s:"cat",name:N_T,arg:N_ADV,tr:[-60,65],gases:forGases([...ADV_T,"h2"],LEL3)},
-  {id:"dgsCat",s:"cat",name:N_DGS,tr:[-60,65],gases:forGases([...LEL_IDS,"h2"],LEL5)},
-  {id:"dgsCatT",s:"cat",name:N_T,arg:N_DGS,tr:[-60,65],gases:forGases([...DGS_T,"h2"],LEL3)}
-].map(m=>({unit:"lel",...RU_K,...m}));
-// Электрохимические сенсоры у трёх приборов одинаковы: [газ, обозначение, граница, верх, %] — до границы погрешность
-// приведённая к границе (МП-357/09-2021, ф. 2: предел диапазона, «для которого нормирована»), выше — относительная.
+const DEVICES={
+  atom:{name:"АТОМ IR",tr:[-40,60]},
+  adv:{name:"ЭРИС Advant 2 IR EC",tr:[-60,65]},
+  dgs:{name:"ДГС ЭРИС-210 IR",tr:[-60,65]}
+};
+const V5="Без «Т» — ±5 % НКПР",V3="С буквой «Т» — ±3 % НКПР";
+const CO2_25=[[.5,.05,0,0],[2.5,0,.1,0]],CO2_5=[[2.5,.25,0,0],[5,0,.1,0]];
+// Электрохимические сенсоры Advant 2: [газ, обозначение, граница, верх, %] — до границы погрешность
+// приведённая к границе (как в МП-357/09-2021, ф. 2: предел диапазона, «для которого нормирована»), выше — относительная.
 const EC_ROWS=[
   ["h2s","EC-H2S-50",5,50,15],["h2s","EC-H2S-7,1",7.1,7.1,15],["h2s","EC-H2S-20",10,20,10],["h2s","EC-H2S-100",10,100,10],
   ["h2s","EC-H2S-200",20,200,15],["h2s","EC-H2S-2000",200,2000,15],
   ["co","EC-CO-200",15,200,20],["co","EC-CO-500",15,500,20],["co","EC-CO-5000",1000,5000,20],
   ["nh3","EC-NH3-100",10,100,20],["nh3","EC-NH3-500",30,500,20],["nh3","EC-NH3-1000",100,1000,20],
   ["cl2","EC-Cl2-5",.3,5,20],["cl2","EC-Cl2-20",5,20,20],
-  ["so2","EC-SO2-20",5,20,20],["so2","EC-SO2-5",1,5,20,"{0} — АТОМ · Advant 2"],["so2","EC-SO2-50",10,50,20],
+  ["so2","EC-SO2-20",5,20,20],["so2","EC-SO2-5",1,5,20],["so2","EC-SO2-50",10,50,20],
   ["so2","EC-SO2-100",10,100,20],["so2","EC-SO2-2000",100,2000,20],
   ["no2","EC-NO2-20",1,20,20],["hcl","EC-HCl-30",3,30,20],
   ["o2","EC-O2-30",10,30,5],
   ["h2","EC-H2-1000",100,1000,10],["h2","EC-H2-10000",1000,10000,10]
 ];
-const EC_MODELS=EC_ROWS.map(([g,arg,lim,top,pc,name])=>({id:arg,s:"ec",name:name||"{0} — АТОМ · Advant 2 · ЭРИС-230",arg,
-  unit:g==="o2"?"vol":"ppm",...RU_K,tr:[-40,60],gases:{[g]:[[lim,lim*pc/100,0,0],...(top>lim?[[top,0,pc/100,0]]:[])]}}));
-const modelName=m=>TX(m.name,m.arg?TX(m.arg):"");
-const ERR_MODELS=[...SITE_MODELS,...EC_MODELS,
-  {id:"pir7000",s:"ir",name:"Dräger PIR 7000 · Polytron 5700",unit:"lel",kT:[.25,.25],kP:.3,tr:[-60,65],pr:[70,130],
-    gases:{...forGases(IR_FULL,LEL5_10),...forGases(IR_HALF,LEL5)}},
-  {id:"p5310",s:"ir",name:"Dräger Polytron 5310",unit:"lel",kT:[.8,.8],kP:.3,tr:[-60,65],pr:[70,130],
-    gases:forGases(["ch4","c3h8"],LEL5_10)},
-  {id:"dak",s:"ir",name:"ДАК (Аналитприбор)",unit:"lel",kT:[.25,.5],kP:.6,tr:[-40,80],pr:[84,106.7],
-    gases:forGases(["ch4","c3h8"],[[100,2.5,.05,0]])},
-  {id:"gostIr",s:"ir",name:GOST_NAME,unit:"lel",kT:null,kP:null,gases:forGases(LEL_IDS.filter(id=>id!=="c2h2"),LEL5_10)},
-  {id:"datm",s:"cat",name:"ДАТ-М (Аналитприбор)",unit:"lel",kT:[1,1],kP:.8,abs:true,tr:[-40,50],pr:[84,106.7],
-    gases:{ch4:LEL5,...forGases(["h2","c3h8","c6h14"],[[50,10,0,0]])},
-    notes:forGases(["h2","c3h8","c6h14"],"±10 % НКПР — если прибор поверен по метану")},
-  {id:"p5200",s:"cat",name:"Dräger Polytron 5200",unit:"lel",kT:[.5,.5],kP:.3,tr:[-50,85],pr:[80,110],
-    gases:forGases(["ch4","c3h8"],LEL5)},
-  {id:"gostCat",s:"cat",name:GOST_NAME,unit:"lel",kT:null,kP:null,gases:forGases([...LEL_IDS,"h2"],LEL5_10)},
-  {id:"dahm",s:"ec",name:"ДАХ-М (Аналитприбор)",unit:"mg",kT:[.6,.6],kP:.5,tr:[-30,45],pr:[84,106.7],
-    gases:{
-      co:[[20,5,0,0],[200,...REL(20,.25)]],
-      h2s:[[10,2,0,0],[40,2,.25,10]],
-      so2:[[10,2,0,0],[20,2,.25,10]],
-      cl2:[[1,.25,0,0],[25,...REL(1,.25)]],
-      nh3:[[20,5,0,0],[600,...REL(20,.25)]],
-      no2:[[2,.5,0,0],[10,.5,.17,2]],
-      hcl:[[30,...REL(5,.25)]],
-      o2:[[30,.9,0,0]]
-    },
-    over:{o2:{unit:"vol",kT:[1,1],kP:1,tr:[-20,45]},hcl:{from:5,tr:[-15,45]}}}
-];
+const ERR_MODELS=[
+  {id:"atomIr",dev:"atom",v:V5,hi:HI100,gases:{...forGases(without(LEL_IDS,"c8h10","c8h8"),LEL5),...forGases(ATOM100,LEL5_100)}},
+  {id:"atomIrT",dev:"atom",v:V3,gases:forGases(["ch4","c3h8"],LEL3)},
+  {id:"atomCo25",dev:"atom",v:"IR-CO2-2,5",unit:"vol",gases:{co2:CO2_25}},
+  {id:"atomCo5",dev:"atom",v:"IR-CO2-5",unit:"vol",gases:{co2:CO2_5}},
+  {id:"advIr",dev:"adv",v:V5,hi:HI100,gases:{...forGases(LEL_IDS,LEL5),ch4:[[50,5,0,0],[100,4,.02,0]],c3h8:LEL5_100}},
+  {id:"advIrT",dev:"adv",v:V3,hi:HI100T,gases:{...forGases(without(LEL_IDS,"c8h10","c8h8"),LEL3),...forGases(["ch4","c3h8"],[[50,3,0,0],[100,5,0,0]])}},
+  {id:"advCo25",dev:"adv",v:"IR-CO2-2,5",unit:"vol",gases:{co2:CO2_25}},
+  {id:"advCo5",dev:"adv",v:"IR-CO2-5",unit:"vol",gases:{co2:CO2_5}},
+  {id:"dgsIr",dev:"dgs",v:V5,hi:HI100,gases:{...forGases(LEL_IDS,LEL5),...forGases(["ch4","c3h8"],[[50,5,0,0],[100,4,.02,0]])}},
+  {id:"dgsIrT",dev:"dgs",v:V3,hi:HI100T,gases:{...forGases(without(LEL_IDS,"c8h10"),LEL3),...forGases(["ch4","c3h8"],[[50,3,0,0],[100,-.1,.062,0]])}},
+  ...EC_ROWS.map(([g,v,lim,top,pc])=>({id:v,dev:"adv",s:"ec",v,unit:g==="o2"?"vol":"ppm",
+    gases:{[g]:[[lim,lim*pc/100,0,0],...(top>lim?[[top,0,pc/100,0]]:[])]}}))
+].map(m=>({s:"ir",unit:"lel",kT:[.2,.2],kP:0,pr:[84,106.7],...DEVICES[m.dev],...m}));
 const OWN_UNITS=[["lel","% НКПР"],["mg","мг/м³"],["ppm","ppm"],["vol","% об."],["rel","% от показания"]];
 // Нормальные условия, в которых действует основная погрешность: (20 ± 5) °C и (101,3 ± 4) кПа.
 const NORM={t:20,dt:5,p:101.3,dp:4};
@@ -362,8 +328,11 @@ function errModel(gasId){
       seg:d>0?[[Infinity,rel?0:d,rel?d/100:0,0]]:null};
   }
   const list=sensorModels(sensor,gasId);
-  const m=list.find(x=>x.id===state.err.model[sensor])||list[0];
-  return {...m,...(m.over?.[gasId]||{}),sensor,name:modelName(m),seg:m.gases[gasId],note:m.notes?.[gasId]||""};
+  // Для этого газа такого сенсора нет — остаёмся на том же приборе, если он газ измеряет.
+  const saved=state.err.model[sensor],dev=ERR_MODELS.find(x=>x.id===saved)?.dev;
+  const m=list.find(x=>x.id===saved)||list.find(x=>x.dev===dev)||list[0];
+  const variants=list.filter(x=>x.dev===m.dev);
+  return {...m,sensor,name:TX(m.name)+(variants.length>1?`, ${TX(m.v)}`:""),seg:m.gases[gasId],variants};
 }
 // Предел погрешности для доли x: основная, добавки за температуру и давление, сумма, пределы показания.
 function errorFor(c,x){
@@ -374,17 +343,16 @@ function errorFor(c,x){
   // мг/м³ в паспортах приборов — для 20 °C и 101,325 кПа, независимо от «Условий пересчёта».
   const c20={...c,Vm:R*(T0+20)/101.325};
   const C=fromFraction(x,m.unit,c20),eps=1e-9*Math.max(1,C);
-  const top=m.seg[m.seg.length-1][0],from=m.from||0;
-  if(C>top+eps||C<from-eps){out.why=TX("Вне диапазона измерения прибора: {0}",`${fmt(from)}–${fmt(top)} ${uLabel(m.unit)}`);return out;}
+  const top=m.seg[m.seg.length-1][0];
+  if(C>top+eps){out.why=TX("Вне диапазона измерения прибора: {0}",`0–${fmt(top)} ${uLabel(m.unit)}`);return out;}
   const [,a,b,z]=m.seg.find(q=>C<=q[0]+eps);
   const base=a+b*(C-z);
   const t=parseNum(state.err.t),pk=parseNum(state.err.p)*P_UNITS[state.pUnit].k;
   if(!(t>-T0)||!(pk>0)){out.why=TX("Проверь температуру и давление");return out;}
   const dT=Math.abs(t-NORM.t),dP=Math.abs(pk-NORM.p);
-  const unitK=m.abs?1:base;
   // null — нужна поправка, но в источнике её нет.
-  const addT=dT<=NORM.dt+1e-9?0:(m.kT?unitK*m.kT[t<NORM.t?0:1]*dT/10:null);
-  const addP=dP<=NORM.dp+1e-9?0:(m.kP!=null?unitK*m.kP*dP/3.3:null);
+  const addT=dT<=NORM.dt+1e-9?0:(m.kT?base*m.kT[t<NORM.t?0:1]*dT/10:null);
+  const addP=dP<=NORM.dp+1e-9?0:(m.kP!=null?base*m.kP*dP/3.3:null);
   const warn=[];
   if(m.tr&&(t<m.tr[0]||t>m.tr[1]))warn.push(TX("Температура вне {0} °C — смотри паспорт прибора.",`${fmt(m.tr[0])}…${fmt(m.tr[1])}`));
   if(m.pr&&(pk<m.pr[0]||pk>m.pr[1]))warn.push(TX("Давление вне {0} кПа — смотри паспорт прибора.",`${fmt(m.pr[0])}…${fmt(m.pr[1])}`));
@@ -510,6 +478,8 @@ function template(){
       <div class="gasCardHead"><h2 id="gasErrTitle">${TX("Допустимая погрешность")}</h2><span class="gasHeadNote" id="gasErrGas"></span></div>
       <!-- Как выбор газа: список «сенсор → модель» и под ним кнопки быстрого выбора. -->
       <div class="field gasField"><label class="gasSr" for="gasErrModel">${TX("Сенсор и модель прибора")}</label><select id="gasErrModel"></select></div>
+      <!-- v139: вариант сенсора — только когда у прибора их несколько -->
+      <div class="field gasField" id="gasErrVarField" hidden><label for="gasErrVar">${TX("Обозначение сенсора")}</label><select id="gasErrVar"></select></div>
       <div class="gasChips gasSensors" role="group" aria-label="${TX("Быстрый выбор сенсора")}">${sensors}</div>
       <div class="gasErrOwn" id="gasErrOwn" hidden>
         <div class="field"><label for="gasOwnD">${TX("Основная погрешность, ±")}</label>
@@ -573,26 +543,14 @@ const SOURCES_HTML=`
 <div class="hF">Δ<sub>P</sub> = Δ₀ · k<sub>P</sub> · |P − 101,3| / 3,3</div>
 <p>В пределах (20 ± 5) °C и (101,3 ± 4) кПа добавок нет. Складываются по модулю — худший случай. Влажность, вариация и мешающие газы не учтены.</p>
 <table class="hpTbl"><tr><th>Прибор</th><th>Δ₀</th><th>k<sub>T</sub></th><th>k<sub>P</sub></th></tr>
-<tr><td>АТОМ, Advant 2, ЭРИС-230 / 210 — ИК, термокат.</td><td>±5 % НКПР; сенсор «Т» — ±3 %</td><td>0,2</td><td>нет</td></tr>
-<tr><td>Они же — электрохим.</td><td>H₂S 10–15 %, H₂ 10 %, O₂ 5 %, прочие 20 %</td><td>0,2</td><td>нет</td></tr>
-<tr><td>PIR 7000, Polytron 5700</td><td>±5 % НКПР до 50; ±10 % отн. выше</td><td>0,25</td><td>0,3</td></tr>
-<tr><td>Polytron 5310</td><td>то же</td><td>0,8</td><td>0,3</td></tr>
-<tr><td>ДАК</td><td>±(2,5 + 0,05·C) % НКПР</td><td>0,25 ниже 20 °C; 0,5 выше</td><td>0,6</td></tr>
-<tr><td>Polytron 5200</td><td>±5 % НКПР до 50</td><td>0,5</td><td>0,3</td></tr>
-<tr><td>ДАТ-М</td><td>±5 % НКПР до 50</td><td>1 % НКПР</td><td>0,8 % НКПР</td></tr>
-<tr><td>ДАХ-М</td><td>по газу, мг/м³</td><td>0,6 (O₂ 1)</td><td>0,5 (O₂ 1)</td></tr></table>
+<tr><td>АТОМ IR, Advant 2 IR, ЭРИС-210 IR</td><td>±5 % НКПР; сенсор «Т» — ±3 %</td><td>0,2</td><td>нет</td></tr>
+<tr><td>Advant 2 EC</td><td>H₂S 10–15 %, H₂ 10 %, O₂ 5 %, прочие 20 %</td><td>0,2</td><td>нет</td></tr></table>
 <h3>Источники погрешностей</h3>
 <ul class="hSrc">
 <li>МИРАКС АТОМ — описание типа, Госреестр СИ <span class="nw">84673-22</span>; методика поверки <span class="nw">МП-357/09-2021</span>; <span class="nw">РУСГ.413216.001 РЭ</span>.</li>
 <li>ЭРИС Advant 2 — описание типа, Госреестр СИ <span class="nw">81093-20</span>.</li>
-<li>ДГС ЭРИС-210, ДГС ЭРИС-230 — описание типа, Госреестр СИ <span class="nw">61055-15</span>. У этих трёх приборов добавка на давление не нормирована: 84…106,7 кПа — нормальные условия.</li>
+<li>ДГС ЭРИС-210 — описание типа, Госреестр СИ <span class="nw">61055-15</span>. У этих трёх приборов добавка на давление не нормирована: 84…106,7 кПа — нормальные условия.</li>
 <li>Электрохимические сенсоры: до границы участка — % от этой границы, выше — % от показания.</li>
-<li>Dräger PIR 7000 — описание типа, Госреестр СИ <span class="nw">53981-13</span>.</li>
-<li>Dräger Polytron 5200, 5310, 5700 — описание типа, Госреестр СИ <span class="nw">64222-16</span>.</li>
-<li>ДАК — Госреестр СИ <span class="nw">73660-18</span>; руководство <span class="nw">ИБЯЛ.418414.071-126 РЭ</span>.</li>
-<li>ДАТ-М — описание типа, Госреестр СИ <span class="nw">32941-15</span>.</li>
-<li>ДАХ-М — описание типа, Госреестр СИ <span class="nw">44423-10</span> (запись до 2015 г. — сверьте с паспортом своего прибора).</li>
-<li>Модель неизвестна — <span class="nw">ГОСТ 8.618-2013</span>: ±5 % НКПР до 50 % НКПР, ±10 % отн. выше; условия поверки 20 ± 5 °C, 30–80 %, 84–106 кПа.</li>
 </ul>
 <p>Описания типа — по номеру на сайте ФГИС «Аршин» (fgis.gost.ru) или all-pribors.ru.</p>
 <h3>Откуда данные</h3>
@@ -623,26 +581,14 @@ const SOURCES_HTML_EN=`
 <div class="hF">Δ<sub>P</sub> = Δ₀ · k<sub>P</sub> · |P − 101.3| / 3.3</div>
 <p>Within (20 ± 5) °C and (101.3 ± 4) kPa nothing is added. Absolute values are summed — the worst case. Humidity, hysteresis and interfering gases are not included.</p>
 <table class="hpTbl"><tr><th>Instrument</th><th>Δ₀</th><th>k<sub>T</sub></th><th>k<sub>P</sub></th></tr>
-<tr><td>ATOM, Advant 2, ERIS-230 / 210 — IR, catalytic</td><td>±5 % LEL; “T” sensor — ±3 %</td><td>0.2</td><td>none</td></tr>
-<tr><td>Same — electrochemical</td><td>H₂S 10–15 %, H₂ 10 %, O₂ 5 %, others 20 %</td><td>0.2</td><td>none</td></tr>
-<tr><td>PIR 7000, Polytron 5700</td><td>±5 % LEL up to 50; ±10 % of reading above</td><td>0.25</td><td>0.3</td></tr>
-<tr><td>Polytron 5310</td><td>same</td><td>0.8</td><td>0.3</td></tr>
-<tr><td>DAK</td><td>±(2.5 + 0.05·C) % LEL</td><td>0.25 below 20 °C; 0.5 above</td><td>0.6</td></tr>
-<tr><td>Polytron 5200</td><td>±5 % LEL up to 50</td><td>0.5</td><td>0.3</td></tr>
-<tr><td>DAT-M</td><td>±5 % LEL up to 50</td><td>1 % LEL</td><td>0.8 % LEL</td></tr>
-<tr><td>DAKh-M</td><td>by gas, mg/m³</td><td>0.6 (O₂ 1)</td><td>0.5 (O₂ 1)</td></tr></table>
+<tr><td>ATOM IR, Advant 2 IR, ERIS-210 IR</td><td>±5 % LEL; “T” sensor — ±3 %</td><td>0.2</td><td>none</td></tr>
+<tr><td>Advant 2 EC</td><td>H₂S 10–15 %, H₂ 10 %, O₂ 5 %, others 20 %</td><td>0.2</td><td>none</td></tr></table>
 <h3>Error sources</h3>
 <ul class="hSrc">
 <li>MIRAX ATOM — type description, Russian register <span class="nw">84673-22</span>; verification procedure <span class="nw">МП-357/09-2021</span>; manual <span class="nw">РУСГ.413216.001 РЭ</span>.</li>
 <li>ERIS Advant 2 — type description, register <span class="nw">81093-20</span>.</li>
-<li>DGS ERIS-210, DGS ERIS-230 — type description, register <span class="nw">61055-15</span>. These three have no pressure correction: 84…106.7 kPa counts as normal conditions.</li>
+<li>DGS ERIS-210 — type description, register <span class="nw">61055-15</span>. These three have no pressure correction: 84…106.7 kPa counts as normal conditions.</li>
 <li>Electrochemical sensors: up to the segment limit — % of that limit, above it — % of reading.</li>
-<li>Dräger PIR 7000 — type description, Russian register <span class="nw">53981-13</span>.</li>
-<li>Dräger Polytron 5200, 5310, 5700 — type description, register <span class="nw">64222-16</span>.</li>
-<li>DAK — register <span class="nw">73660-18</span>; manual <span class="nw">ИБЯЛ.418414.071-126 РЭ</span>.</li>
-<li>DAT-M — type description, register <span class="nw">32941-15</span>.</li>
-<li>DAKh-M — type description, register <span class="nw">44423-10</span> (entry valid until 2015 — check against your instrument’s datasheet).</li>
-<li>Unknown model — <span class="nw">GOST 8.618-2013</span>: ±5 % LEL up to 50 % LEL, ±10 % of reading above; verification at 20 ± 5 °C, 30–80 %, 84–106 kPa.</li>
 </ul>
 <p>Type descriptions can be found by number at fgis.gost.ru or all-pribors.ru.</p>
 <h3>Data sources</h3>
@@ -823,7 +769,7 @@ function renderError(c){
   const sel=$("gasErrModel");
   if(sel.dataset.gas!==id){
     sel.innerHTML=SENSORS.filter(x=>sensorFits(x.id,id)).map(x=>`<optgroup label="${esc(TX(x.title))}">${
-      x.id==="own"?`<option value="own">${esc(TX("Свой паспорт"))}</option>`:sensorModels(x.id,id).map(m=>`<option value="${m.id}">${esc(modelName(m))}</option>`).join("")}</optgroup>`).join("");
+      x.id==="own"?`<option value="own">${esc(TX("Свой паспорт"))}</option>`:[...new Set(sensorModels(x.id,id).map(m=>m.dev))].map(d=>`<option value="${x.id}:${d}">${esc(TX(DEVICES[d].name))}</option>`).join("")}</optgroup>`).join("");
     sel.dataset.gas=id;
   }
   const e=errorFor(c,currentFraction(c).x);
@@ -831,14 +777,21 @@ function renderError(c){
     const o=state.err.own;
     setInput("gasOwnD",o.d);setInput("gasOwnT",o.kT);setInput("gasOwnP",o.kP);$("gasOwnUnit").value=o.unit;
   }
-  sel.value=own?"own":e.m.id;
+  sel.value=own?"own":`${sensor}:${e.m.dev}`;
+  const vars=own?[]:e.m.variants,vs=$("gasErrVar"),key=vars.map(m=>m.id).join();
+  $("gasErrVarField").hidden=vars.length<2;
+  if(vs.dataset.key!==key){
+    vs.innerHTML=vars.map(m=>`<option value="${m.id}">${esc(TX(m.v))}</option>`).join("");
+    vs.dataset.key=key;
+  }
+  if(!own)vs.value=e.m.id;
   setInput("gasErrT",state.err.t);setInput("gasErrP",state.err.p);$("gasErrPUnit").value=state.pUnit;
   const box=$("gasErrOut");
   if(!e.ok){box.innerHTML=`<div class="gasEmpty">${esc(e.why)}</div>`;return;}
   const u=uLabel(e.m.unit);
   const add=v=>v==null?"?":(v===0?TX("норма"):`+${errNum(v)}`);
   const units=[...new Set([e.m.unit,state.unit])].map(k=>rangeText(e,k,c)).concat(rangeMa(e,c)).filter(Boolean);
-  const notes=[...(e.m.note?[TX(e.m.note)]:[]),...e.warn];
+  const notes=e.warn;
   box.innerHTML=`<div class="gasErrParts">
     <span><i>${TX("Основная")}</i><b>±${errNum(e.base)}</b></span>
     <span><i>${TX("Температура")}</i><b>${add(e.addT)}</b></span>
@@ -1089,11 +1042,16 @@ function bind(){
     const t=e.target;
     if(t.id==="gasSelect"){selectGas(t.value);t.blur();}
     else if(t.id==="gasErrModel"){
-      const m=ERR_MODELS.find(x=>x.id===t.value);
-      state.err.sensor=m?m.s:"own";
-      if(m)state.err.model[m.s]=m.id;
+      const [s,dev]=t.value.split(":");
+      if(dev){
+        // Вариант («Т» или без) при смене прибора сохраняем, если он у нового прибора есть.
+        const v=errModel(state.gas).v,list=sensorModels(s,state.gas).filter(x=>x.dev===dev);
+        state.err.model[s]=(list.find(x=>x.v===v)||list[0]).id;
+      }
+      state.err.sensor=s;
       persist();render();t.blur();
     }
+    else if(t.id==="gasErrVar"){state.err.model[activeSensor(state.gas)]=t.value;persist();render();t.blur();}
     else if(t.id==="gasOwnUnit"){state.err.own.unit=t.value;persist();render();}
     else if(t.id==="gasPUnit"||t.id==="gasErrPUnit"){
       // Давление пересчитывается в новую единицу — физическое значение сохраняется.
