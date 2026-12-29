@@ -2726,3 +2726,16 @@ body.camera-open{overflow:hidden}
 .gasErrRange span{color:var(--muted);font-family:var(--f-mono);font-size:calc(12.5px * var(--fontScale))}
 .gasErrNote{margin-top:7px;line-height:1.35}
 @media (max-width:360px){.gasErrParts span{padding:6px 6px}.gasErrParts i{font-size:calc(11px * var(--fontScale))}}
+/* v140: значок справки в карточке погрешности и ссылки на источники. */
+.gasErrHead{display:flex;align-items:center;gap:8px;min-width:0}
+.gasErrHead .helpBtn{flex:none;color:var(--accent-text,var(--accent))}
+.helpBody a.hLink{color:var(--accent-text,var(--accent));font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.helpBody a.hLink::after{content:"\2197";margin-left:2px;font-size:.85em}
+.helpBody .hErrDev{margin-top:0}
+.helpBody ol.hSteps{margin:4px 0 10px;padding-left:22px}
+.helpBody ol.hSteps li{display:list-item;list-style:decimal;margin:3px 0}
+.helpBody table.hpTbl tr.hNow td{background:var(--soft);font-weight:750}
+/* v140: плашка автора идеи во вкладке справки «Допуск». */
+.helpBody .hCredit{display:grid;gap:2px;margin:2px 0 12px;padding:10px 12px;border:1px solid var(--accent);border-radius:12px;background:var(--soft)}
+.helpBody .hCredit span{color:var(--muted);font-size:13px;line-height:1.35}
+.helpBody .hCredit b{font-size:15.5px}

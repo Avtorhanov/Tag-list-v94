@@ -4399,6 +4399,7 @@ ${hpBook([["Единицы",`
 ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
 <p class="helpNote">Формулы и нормативы — кнопка «Источники и формулы» внизу страницы.</p>`],
 ["Допуск",`
+<div class="hCredit"><span>Внедрение учёта погодных условий в тэг-лист при газоанализе</span><b>Сластных Денис</b></div>
 <h3>Что показывает строка</h3>
 <p>Любой прибор ошибается, и паспорт говорит, на сколько ему <b>можно</b>. Введите концентрацию из баллона (ПГС) или порог сигнализации — карточка покажет, в каких пределах прибор <b>вправе</b> показать её или сработать.</p>
 <div class="hpEx"><span class="k">ПГС метана 50 % НКПР, 20 °C</span>ИК-датчик, ±5 % НКПР: исправный покажет <b>45…55 % НКПР</b> (11,2…12,8 мА при шкале 0–100). Показал 42 — нужна калибровка.</div>
@@ -4412,7 +4413,7 @@ ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
 <h3>Обозначение сенсора</h3>
 <p>АТОМ IR, Advant 2 IR EC, ЭРИС-210 IR: на сенсоре или в паспорте написано, например, <b>IR-CH4-50T</b>. IR — ИК, EC — электрохимический. 50 или 100 — диапазон, % НКПР. <b>T</b> в конце — точнее: ±3 % НКПР вместо ±5. Нужный вариант — в списке «Обозначение сенсора». Для EC выберите строку с тем же обозначением: у H₂S допуск 10 или 15 % — смотря какой сенсор.</p>
 <h3>Температура и давление на месте</h3>
-<p><b>Основная</b> погрешность действует в нормальных условиях: 20 ± 5 °C и 101,3 ± 4 кПа (730–790 мм рт. ст.). Холоднее, жарче, другое давление — паспорт разрешает <b>дополнительную</b>. Давление вводите местное (с барометра или по прогнозу без приведения к уровню моря): на высоте оно ниже.</p>
+<p><b>Основная</b> погрешность действует в нормальных условиях: 20 ± 5 °C и 101,3 ± 4 кПа (730–790 мм рт. ст.). Холоднее или жарче — паспорт разрешает <b>дополнительную</b>. За давление добавка бывает не у всех: у АТОМ, Advant и ЭРИС-210 её в описании типа нет. Давление вводите местное (с барометра или по прогнозу без приведения к уровню моря): на высоте оно ниже.</p>
 <div class="hpEx"><span class="k">Тот же метан 50 % НКПР на морозе −30 °C</span>Сенсор без «Т» (±5 %): добавка 0,2 · 5 · 50/10 = 5. Итого <b>±10 % НКПР</b> → 40…60 % НКПР.</div>
 <details class="hpMore"><summary>Подробнее: почему давление влияет и что не так с ПГС</summary>
 <p><b>ПГС не меняется.</b> В паспорте баллона — доля (% об.), от погоды она не зависит. Меняется отклик: сенсор считает молекулы, а при низком давлении их в том же объёме меньше. Без компенсации 3,3 кПа — это около 3 % от показания.</p>
@@ -4420,7 +4421,7 @@ ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
 <p><b>Как складывается.</b> Добавки суммируются по модулю — это худший случай. Обычно прибор ошибается меньше. Влажность и погрешность самой ПГС сюда не входят.</p>
 <p><b>Газ — тот, по которому поверен прибор.</b> На другом газе ошибка больше.</p>
 </details>
-<p class="helpNote">Числа — из описаний типа и ГОСТ, список — в «Источниках и формулах» внизу страницы. Главный документ — паспорт вашего прибора.</p>`],
+<p class="helpNote">Числа — из описаний типа и ГОСТ, со ссылками — по значку ⓘ в карточке «Допустимая погрешность». Главный документ — паспорт вашего прибора.</p>`],
 ["Примеры",`
 <div class="hpEx"><span class="k">Метан: сколько это — 10 % НКПР</span>НКПР метана 4,4 % об. → 10 % НКПР = <b>0,44 % об.</b> = <b>4 400 ppm</b> ≈ 2 934 мг/м³ (20 °C). Это уже утечка, хотя до взрывоопасной смеси ещё в 10 раз.</div>
 <div class="hpEx"><span class="k">Сероводород: опасно ли 5 ppm</span>5 ppm H₂S при 20 °C = <b>7,08 мг/м³</b> — 71 % ПДК (10 мг/м³). Почему не % НКПР: НКПР H₂S 4 % об. = 40 000 ppm, а травит он уже на единицах ppm.</div>
@@ -4721,6 +4722,7 @@ ${hpBook([["Units",`
 ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
 <p class="helpNote">Formulas and standards — the “Sources and formulas” button at the bottom of the page.</p>`],
 ["Error",`
+<div class="hCredit"><span>Weather conditions in gas analysis, introduced into Tag list by</span><b>Denis Slastnykh</b></div>
 <h3>What the row shows</h3>
 <p>Every detector is a little off, and its datasheet says by how much it <b>may</b> be. Enter the cylinder (test gas) concentration or an alarm level — the card shows the limits within which the detector <b>may</b> read or trip.</p>
 <div class="hpEx"><span class="k">Methane test gas 50 % LEL, 20 °C</span>IR detector, ±5 % LEL: a good one reads <b>45…55 % LEL</b> (11.2…12.8 mA on a 0–100 scale). It reads 42 — calibration is needed.</div>
@@ -4734,7 +4736,7 @@ ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
 <h3>Sensor marking</h3>
 <p>ATOM IR, Advant 2 IR EC, ERIS-210 IR: the sensor or its datasheet reads, for example, <b>IR-CH4-50T</b>. IR — infrared, EC — electrochemical. 50 or 100 — the range, % LEL. A final <b>T</b> means more accurate: ±3 % LEL instead of ±5. Pick the variant in the “Sensor marking” list. For EC pick the row with the same marking: for H₂S the limit is 10 or 15 % depending on the sensor.</p>
 <h3>Temperature and pressure on site</h3>
-<p>The <b>basic</b> error applies under normal conditions: 20 ± 5 °C and 101.3 ± 4 kPa (730–790 mmHg). Colder, hotter or another pressure — the datasheet allows an <b>additional</b> error. Enter the local pressure (from a barometer, not reduced to sea level): it is lower at altitude.</p>
+<p>The <b>basic</b> error applies under normal conditions: 20 ± 5 °C and 101.3 ± 4 kPa (730–790 mmHg). Colder or hotter — the datasheet allows an <b>additional</b> error. Not every instrument has one for pressure: the type descriptions of ATOM, Advant and ERIS-210 give none. Enter the local pressure (from a barometer, not reduced to sea level): it is lower at altitude.</p>
 <div class="hpEx"><span class="k">The same methane 50 % LEL at −30 °C</span>Sensor without “T” (±5 %): adds 0.2 · 5 · 50/10 = 5. Total <b>±10 % LEL</b> → 40…60 % LEL.</div>
 <details class="hpMore"><summary>More: why pressure matters and what happens to the test gas</summary>
 <p><b>The test gas does not change.</b> The cylinder certificate gives a fraction (% vol), and weather does not affect it. The response changes: the sensor counts molecules, and at low pressure the same volume holds fewer. Without compensation 3.3 kPa is about 3 % of the reading.</p>
@@ -4742,7 +4744,7 @@ ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
 <p><b>How it adds up.</b> Absolute values are summed — the worst case. A detector is usually closer. Humidity and the test gas uncertainty are not included.</p>
 <p><b>The gas is the one the detector was verified with.</b> Another gas gives a bigger error.</p>
 </details>
-<p class="helpNote">Figures come from type descriptions and GOST; the list is under “Sources and formulas” at the bottom of the page. Your instrument’s datasheet comes first.</p>`],
+<p class="helpNote">Figures come from type descriptions and GOST; with links — tap ⓘ in the “Permissible error” card. Your instrument’s datasheet comes first.</p>`],
 ["Examples",`
 <div class="hpEx"><span class="k">Methane: what 10 % LEL means</span>Methane LEL 4.4 % vol → 10 % LEL = <b>0.44 % vol</b> = <b>4 400 ppm</b> ≈ 2 934 mg/m³ (20 °C). That is already a leak, though still 10 times below an explosive mixture.</div>
 <div class="hpEx"><span class="k">Hydrogen sulphide: is 5 ppm dangerous</span>5 ppm H₂S at 20 °C = <b>7.08 mg/m³</b> — 71 % of the OEL (10 mg/m³). Why not % LEL: the H₂S LEL is 4 % vol = 40 000 ppm, but it poisons at a few ppm.</div>

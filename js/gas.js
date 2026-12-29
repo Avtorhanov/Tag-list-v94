@@ -112,7 +112,8 @@ const SENSORS=[
 // v138: приборы объекта; v139: только три модели — АТОМ IR (84673-22), ЭРИС Advant 2 IR EC (81093-20), ДГС ЭРИС-210 IR (61055-15).
 // Строка ERR_MODELS — вариант сенсора: dev — прибор, v — подпись варианта (второй список, если вариантов больше одного).
 // Сенсор с буквой «Т» в обозначении (IR-CH4-50T) — ±3 % НКПР, без неё — ±5 %. Добавка на 10 °C у всех 0,2;
-// на давление добавка не нормирована: 84…106,7 кПа — нормальные условия, поэтому kP:0.
+// добавки на давление в описаниях типа нет, поэтому kP:0. У Advant 84…106,7 кПа — нормальные условия,
+// у ЭРИС-210 84…106,7 и у АТОМ 80…120 кПа — рабочие (v140: сверено с описаниями типа).
 // IR-C7H16-100 у АТОМ не внесён: в описании типа % об. и % НКПР расходятся.
 const LEL3=[[50,3,0,0]],LEL5_100=[[100,5,0,0]];
 const without=(ids,...no)=>ids.filter(id=>!no.includes(id));
@@ -120,7 +121,7 @@ const HI100="Выше 50 % НКПР — только для сенсора «-10
 const HI100T="Выше 50 % НКПР — только для сенсора «-100T»; у «-50T» диапазон до 50 % НКПР.";
 const ATOM100=["ch4","c2h6","c2h4","c2h2","c3h8","c3h6","nc4h10","ic4h10","ic4h8","c5h12","c6h14","c6h6","c7h8","eo"];
 const DEVICES={
-  atom:{name:"АТОМ IR",tr:[-40,60]},
+  atom:{name:"АТОМ IR",tr:[-40,60],pr:[80,120]},
   adv:{name:"ЭРИС Advant 2 IR EC",tr:[-60,65]},
   dgs:{name:"ДГС ЭРИС-210 IR",tr:[-60,65]}
 };
@@ -377,8 +378,80 @@ function rangeMa(e,c){
   return v.every(Number.isFinite)?`${fmtFixed(v[0],2)}…${fmtFixed(v[1],2)} ${TX("мА")}`:"";
 }
 
+// ---------------------------------------------------------------- v140: откуда взята погрешность
+// url — описание типа на сайте производителя, page — запасная страница прибора со всеми редакциями.
+// Ссылки открываются в браузере (в APK — через shouldOverrideUrlLoading), текст справки доступен и офлайн.
+const SRC={
+  gost:{ru:"ГОСТ 8.618-2013",en:"GOST 8.618-2013",url:"https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/19/gost_8_618-2013_mezhgosudarstvennyy_standart.html"},
+  atom:{ru:"описание типа № 84673-22",en:"type description No. 84673-22",maker:"ООО «Миракс»",makerEn:"Mirax LLC",url:"https://mirax-safety.com/ru/assets/uploads/1766645736-%D0%9E%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%82%D0%B8%D0%BF%D0%B0%20(%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D1%8E%D1%80.%20%D0%B0%D0%B4%D1%80%D0%B5%D1%81).pdf",page:"https://mirax-safety.com/ru/production/gazoanalizator/staczionarnyie-gazoanalizatoryi/atom",
+    p:"добавка не указана; рабочий диапазон <span class=\"nw\">80…120 кПа</span>.",pEn:"no addition is given; operating range <span class=\"nw\">80…120 kPa</span>.",norm:"от нормальной температуры (приложение берёт <span class=\"nw\">15…25 °C</span>)",normEn:"from normal temperature (the app uses <span class=\"nw\">15…25 °C</span>)"},
+  adv:{ru:"описание типа № 81093-20",en:"type description No. 81093-20",maker:"ООО «ЭРИС»",makerEn:"ERIS LLC",url:"https://eriskip.com/uploads/files/ru/9/347/2024-81093-20-fgis.pdf",page:"https://all-pribors.ru/opisanie/81093-20-advant",
+    p:"добавки нет: <span class=\"nw\">84…106,7 кПа</span> — нормальные условия.",pEn:"no addition: <span class=\"nw\">84…106.7 kPa</span> counts as normal conditions.",norm:"от нормальных <span class=\"nw\">15…25 °C</span>",normEn:"from the normal <span class=\"nw\">15…25 °C</span>"},
+  dgs:{ru:"описание типа № 61055-15",en:"type description No. 61055-15",maker:"ООО «ЭРИС»",makerEn:"ERIS LLC",url:"https://eriskip.com/uploads/files/ru/9/701/ot-dgs-eris-ot-17-04-2026.pdf",page:"https://eriskip.com/ru/product/dgs-210",
+    p:"добавка не указана; рабочий диапазон <span class=\"nw\">84…106,7 кПа</span>.",pEn:"no addition is given; operating range <span class=\"nw\">84…106.7 kPa</span>.",norm:"от нормальных <span class=\"nw\">15…25 °C</span>",normEn:"from the normal <span class=\"nw\">15…25 °C</span>"}
+};
+// В APK окна (_blank) не создаются — обычную ссылку перехватывает оболочка и открывает в браузере.
+const LINK_ATTR=window.AndroidApp?"":' target="_blank" rel="noopener noreferrer"';
+const srcLink=(k,en)=>`<a class="hLink" href="${SRC[k].url}"${LINK_ATTR}>${en?SRC[k].en:SRC[k].ru}</a>`;
+// Допуск при другой температуре на месте — для таблицы в справке; состояние не меняется.
+function errorAtT(c,x,t){
+  const keep=state.err.t;
+  try{state.err.t=String(t);return errorFor(c,x);}finally{state.err.t=keep;}
+}
+// «Почему на морозе допуск больше»: расчёт по шагам и таблица для выбранного прибора и концентрации.
+function coldHtml(T,c,x,e){
+  const m=e.m;
+  if(!e.ok||!m.kT||m.own)return "";
+  const u=esc(uLabel(m.unit)),cold=e.t<NORM.t-NORM.dt,t=cold?e.t:-30,z=cold?e:errorAtT(c,x,t);
+  if(!z.ok||!(z.addT>0))return "";
+  const k=m.kT[0],d=NORM.t-t,n=errNum(d/10),step=errNum(k*z.base);
+  const deg=v=>fmt(v).replace("-","−"),q=d/10;
+  const stepWord=q%1?"шага":(q===1?"шаг":(q<5?"шага":"шагов"));
+  const temps=[...new Set([20,-25,-30,-40,...(cold?[e.t]:[])])].sort((a,b)=>b-a);
+  const rows=temps.map(v=>[v,errorAtT(c,x,v)]).filter(q=>q[1].ok)
+    .map(([v,q])=>`<tr${v===e.t?' class="hNow"':""}><td>${deg(v)} °C</td><td>±${errNum(q.total)}</td><td>${rangeText(q,m.unit,c).replace(/ [^ ]*(?: [^ ]*)?$/,"")}</td></tr>`).join("");
+  return `<h3>${T("Почему на морозе допуск больше","Why the tolerance is wider in the cold")}</h3>
+<p>${T("Основная погрешность обещана только для 15…25 °C. На холоде сенсор и электроника «уплывают», поэтому изготовитель заранее указал, сколько можно добавить на каждые 10 °C.","The basic error is promised only for 15…25 °C. In the cold the sensor and electronics drift, so the manufacturer states in advance how much may be added for each 10 °C.")}</p>
+<ol class="hSteps">
+<li>${T(`От 20 до ${deg(t)} °C — разница ${fmt(d)} °C, это ${n} ${stepWord} по 10 °C.`,`From 20 to ${deg(t)} °C is ${fmt(d)} °C, that is ${n} steps of 10 °C.`)}</li>
+<li>${T("Один шаг:","One step:")} ${errNum(k)} × ${errNum(z.base)} = ${step} ${u}.</li>
+<li>${T("Добавка:","Addition:")} ${n} × ${step} = ${errNum(z.addT)} ${u}.</li>
+<li>${T("Допуск:","Tolerance:")} ${errNum(z.base)} + ${errNum(z.addT)}${z.addP>0?" + "+errNum(z.addP):""} = <b>±${errNum(z.total)} ${u}</b>.</li>
+</ol>
+<table class="hpTbl"><tr><th>${T("На месте","On site")}</th><th>${T("Допуск","Tolerance")}</th><th>${T("Покажет","Reads")}</th></tr>${rows}</table>
+<p>${T(`Таблица — для ${fmt(e.C,4)} ${u}, числа тоже в ${u}. <b>Большой допуск не значит, что прибор исправен.</b> Если на морозе он сильно уходит, проверьте его в тепле при 15…25 °C: там действует только основная погрешность ±${errNum(e.base)}.`,`The table is for ${fmt(e.C,4)} ${u}, figures are in ${u} too. <b>A wide tolerance does not mean the detector is good.</b> If it drifts a lot in the cold, check it indoors at 15…25 °C: only the basic error ±${errNum(e.base)} applies there.`)}</p>
+<p class="helpNote">${T("Разницу считаем от 20 °C — середины нормальных условий. Если считать от края, 15 °C, допуск будет меньше на полшага.","The difference is counted from 20 °C, the middle of normal conditions. Counted from the edge, 15 °C, the tolerance is half a step smaller.")}</p>`;
+}
+function errorInfoHtml(){
+  const en=isEn(),c=context(),x=currentFraction(c).x,e=errorFor(c,x),m=e.m,s=m.own?null:SRC[m.dev];
+  const T=(ru,eng)=>en?eng:ru;
+  const by=s&&T(`Согласно производителю ${s.maker}, ${srcLink(m.dev)}`,`According to the manufacturer ${s.makerEn}, ${srcLink(m.dev,true)}`);
+  const val=v=>`<b class="nw">${v} ${esc(uLabel(m.unit))}</b>`;
+  const now=e.ok?T(`${val("±"+errNum(e.base))} в нормальных условиях.`,`${val("±"+errNum(e.base))} under normal conditions.`)
+    :T("предел в нормальных условиях, зависит от сенсора и концентрации.","the limit under normal conditions; depends on the sensor and concentration.");
+  const addT=e.ok&&e.addT>0?T(` Сейчас ${val("+"+errNum(e.addT))}.`,` Now ${val("+"+errNum(e.addT))}.`):"";
+  const gost=m.unit==="lel"?`<h3>${T("Поверка","Verification")}</h3>
+<p>${T(`Согласно ${srcLink("gost")}: 20 ± 5 °C, 84…106 кПа, влажность 30…80 %. Общий предел — ±5 % НКПР до 50 % НКПР, выше — ±10 % от показания.`,`According to ${srcLink("gost",true)}: 20 ± 5 °C, 84…106 kPa, humidity 30…80 %. General limit — ±5 % LEL up to 50 % LEL, above it ±10 % of reading.`)}</p>`:"";
+  const body=s?`<p class="hErrDev"><b>${esc(TX(DEVICES[m.dev].name))}</b> · ${esc(TX(m.v))}</p>
+<h3>${T("Основная","Basic")}</h3>
+<p>${by}: ${now}</p>
+<h3>${T("Температура","Temperature")}</h3>
+<p>${by}: ${T(`+0,2 от основной на каждые 10 °C отклонения ${s.norm}.`,`+0.2 of the basic error for each 10 °C of deviation ${s.normEn}.`)}${addT}</p>
+${coldHtml(T,c,x,e)}
+<h3>${T("Давление","Pressure")}</h3>
+<p>${by}: ${T(s.p,s.pEn)}</p>
+<p class="helpNote">${T("Если файл перенесли или нужна другая редакция:","If the file has moved or you need another edition:")} <a class="hLink" href="${s.page}"${LINK_ATTR}>${T("страница прибора","instrument page")}</a></p>`
+  :`<p>${T("Значения введены вручную: берите их из паспорта или описания типа своего прибора — «основная погрешность» и «дополнительная погрешность» от температуры и давления.","The values are entered by hand: take them from the datasheet or type description of your instrument — basic error and additional errors from temperature and pressure.")}</p>`;
+  return `${body}
+${gost}
+<h3>${T("Итого","Total")}</h3>
+<p>${T("Основная и добавки складываются напрямую — худший случай. Это способ расчёта приложения, а не требование источника. Годность прибора решает поверка, не этот итог.","The basic error and the additions are summed directly — the worst case. This is how the app calculates, not a requirement of the source. Verification decides whether the detector passes, not this total.")}</p>
+<p class="helpNote">${T("Ссылки открываются в браузере, нужен интернет.","Links open in the browser and need internet.")}</p>`;
+}
+
 // ---------------------------------------------------------------- разметка
 const ICON={
+  info:'<svg class="helpIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.6"/><circle class="helpDot" cx="12" cy="7.6" r="1.15"/></svg>',
   chev:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg>',
   copy:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"></rect><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"></path></svg>',
   send:'<svg class="btnIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"></path><path d="m21 3-6.5 18-4-7.5L3 9.5Z"></path></svg>',
@@ -475,7 +548,7 @@ function template(){
 
     <!-- v137: допустимая погрешность по типу сенсора и условиям на месте -->
     <section class="gasCard gasErrCard gasO4" aria-labelledby="gasErrTitle">
-      <div class="gasCardHead"><h2 id="gasErrTitle">${TX("Допустимая погрешность")}</h2><span class="gasHeadNote" id="gasErrGas"></span></div>
+      <div class="gasCardHead"><span class="gasErrHead"><h2 id="gasErrTitle">${TX("Допустимая погрешность")}</h2><!-- v140: короткая справка с источниками по выбранному прибору --><button type="button" class="helpBtn" id="gasErrInfo" aria-label="${TX("Откуда эта погрешность")}" title="${TX("Откуда эта погрешность")}">${ICON.info}</button></span><span class="gasHeadNote" id="gasErrGas"></span></div>
       <!-- Как выбор газа: список «сенсор → модель» и под ним кнопки быстрого выбора. -->
       <div class="field gasField"><label class="gasSr" for="gasErrModel">${TX("Сенсор и модель прибора")}</label><select id="gasErrModel"></select></div>
       <!-- v139: вариант сенсора — только когда у прибора их несколько -->
@@ -547,9 +620,10 @@ const SOURCES_HTML=`
 <tr><td>Advant 2 EC</td><td>H₂S 10–15 %, H₂ 10 %, O₂ 5 %, прочие 20 %</td><td>0,2</td><td>нет</td></tr></table>
 <h3>Источники погрешностей</h3>
 <ul class="hSrc">
-<li>МИРАКС АТОМ — описание типа, Госреестр СИ <span class="nw">84673-22</span>; методика поверки <span class="nw">МП-357/09-2021</span>; <span class="nw">РУСГ.413216.001 РЭ</span>.</li>
-<li>ЭРИС Advant 2 — описание типа, Госреестр СИ <span class="nw">81093-20</span>.</li>
-<li>ДГС ЭРИС-210 — описание типа, Госреестр СИ <span class="nw">61055-15</span>. У этих трёх приборов добавка на давление не нормирована: 84…106,7 кПа — нормальные условия.</li>
+<li>МИРАКС АТОМ — описание типа, Госреестр СИ <a class="hLink nw" href="${SRC.atom.url}"${LINK_ATTR}>84673-22</a>; методика поверки <span class="nw">МП-357/09-2021</span>; <span class="nw">РУСГ.413216.001 РЭ</span>.</li>
+<li>ЭРИС Advant 2 — описание типа, Госреестр СИ <a class="hLink nw" href="${SRC.adv.url}"${LINK_ATTR}>81093-20</a>.</li>
+<li>ДГС ЭРИС-210 — описание типа, Госреестр СИ <a class="hLink nw" href="${SRC.dgs.url}"${LINK_ATTR}>61055-15</a>.</li>
+<li>Добавки на давление ни в одном из трёх описаний типа нет. Для «Своего паспорта» её можно вписать.</li>
 <li>Электрохимические сенсоры: до границы участка — % от этой границы, выше — % от показания.</li>
 </ul>
 <p>Описания типа — по номеру на сайте ФГИС «Аршин» (fgis.gost.ru) или all-pribors.ru.</p>
@@ -585,9 +659,10 @@ const SOURCES_HTML_EN=`
 <tr><td>Advant 2 EC</td><td>H₂S 10–15 %, H₂ 10 %, O₂ 5 %, others 20 %</td><td>0.2</td><td>none</td></tr></table>
 <h3>Error sources</h3>
 <ul class="hSrc">
-<li>MIRAX ATOM — type description, Russian register <span class="nw">84673-22</span>; verification procedure <span class="nw">МП-357/09-2021</span>; manual <span class="nw">РУСГ.413216.001 РЭ</span>.</li>
-<li>ERIS Advant 2 — type description, register <span class="nw">81093-20</span>.</li>
-<li>DGS ERIS-210 — type description, register <span class="nw">61055-15</span>. These three have no pressure correction: 84…106.7 kPa counts as normal conditions.</li>
+<li>MIRAX ATOM — type description, Russian register <a class="hLink nw" href="${SRC.atom.url}"${LINK_ATTR}>84673-22</a>; verification procedure <span class="nw">МП-357/09-2021</span>; manual <span class="nw">РУСГ.413216.001 РЭ</span>.</li>
+<li>ERIS Advant 2 — type description, register <a class="hLink nw" href="${SRC.adv.url}"${LINK_ATTR}>81093-20</a>.</li>
+<li>DGS ERIS-210 — type description, register <a class="hLink nw" href="${SRC.dgs.url}"${LINK_ATTR}>61055-15</a>.</li>
+<li>None of the three type descriptions gives a pressure addition. For “Own datasheet” you can enter it.</li>
 <li>Electrochemical sensors: up to the segment limit — % of that limit, above it — % of reading.</li>
 </ul>
 <p>Type descriptions can be found by number at fgis.gost.ru or all-pribors.ru.</p>
@@ -996,6 +1071,7 @@ function bind(){
       case "gasCopy":{const s=summaryText();if(s)copyText(s,TX("Результат скопирован"));else toast(TX("Нет результата для копирования"));break;}
       case "gasShare":shareSummary();break;
       case "gasTask":saveToTask();break;
+      case "gasErrInfo":window.TagListApp?.openInfo?.(TX("Откуда эта погрешность"),errorInfoHtml());break;
       case "gasSources":window.TagListApp?.openInfo?.(TX("Источники и формулы"),isEn()?SOURCES_HTML_EN:SOURCES_HTML);break;
       case "gasFromMain":{
         const c=context(),{x}=currentFraction(c);

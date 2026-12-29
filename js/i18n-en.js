@@ -1121,6 +1121,8 @@ I.add({
 "Инфракрасный (оптический)":"Infrared (optical)",
 "Электрохимический":"Electrochemical",
 "Любой прибор — значения из его паспорта":"Any instrument — values from its datasheet",
+// v140: источники погрешности
+"Откуда эта погрешность":"Where this error comes from",
 // v138: приборы объекта; v139: три модели, вариант сенсора — отдельным списком
 "АТОМ IR":"ATOM IR",
 "ЭРИС Advant 2 IR EC":"ERIS Advant 2 IR EC",
