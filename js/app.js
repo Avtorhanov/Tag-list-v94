@@ -4399,6 +4399,7 @@ ${hpBook([["Единицы",`
 ${NAMUR_HELP_RU.replace(/<h3>[^<]*<\/h3>/,"")}
 <p class="helpNote">Формулы и нормативы — кнопка «Источники и формулы» внизу страницы.</p>`],
 ["Допуск",`
+<div class="hCredit"><span>Внедрение учёта погодных условий в тэг-лист при газоанализе</span><b>Сластных Денис</b></div>
 <h3>Что показывает строка</h3>
 <p>Любой прибор ошибается, и паспорт говорит, на сколько ему <b>можно</b>. Введите концентрацию из баллона (ПГС) или порог сигнализации — карточка покажет, в каких пределах прибор <b>вправе</b> показать её или сработать.</p>
 <div class="hpEx"><span class="k">ПГС метана 50 % НКПР, 20 °C</span>ИК-датчик, ±5 % НКПР: исправный покажет <b>45…55 % НКПР</b> (11,2…12,8 мА при шкале 0–100). Показал 42 — нужна калибровка.</div>
@@ -4721,6 +4722,7 @@ ${hpBook([["Units",`
 ${NAMUR_HELP_EN.replace(/<h3>[^<]*<\/h3>/,"")}
 <p class="helpNote">Formulas and standards — the “Sources and formulas” button at the bottom of the page.</p>`],
 ["Error",`
+<div class="hCredit"><span>Weather conditions in gas analysis, introduced into Tag list by</span><b>Denis Slastnykh</b></div>
 <h3>What the row shows</h3>
 <p>Every detector is a little off, and its datasheet says by how much it <b>may</b> be. Enter the cylinder (test gas) concentration or an alarm level — the card shows the limits within which the detector <b>may</b> read or trip.</p>
 <div class="hpEx"><span class="k">Methane test gas 50 % LEL, 20 °C</span>IR detector, ±5 % LEL: a good one reads <b>45…55 % LEL</b> (11.2…12.8 mA on a 0–100 scale). It reads 42 — calibration is needed.</div>

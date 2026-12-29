@@ -2735,3 +2735,7 @@ body.camera-open{overflow:hidden}
 .helpBody ol.hSteps{margin:4px 0 10px;padding-left:22px}
 .helpBody ol.hSteps li{display:list-item;list-style:decimal;margin:3px 0}
 .helpBody table.hpTbl tr.hNow td{background:var(--soft);font-weight:750}
+/* v140: плашка автора идеи во вкладке справки «Допуск». */
+.helpBody .hCredit{display:grid;gap:2px;margin:2px 0 12px;padding:10px 12px;border:1px solid var(--accent);border-radius:12px;background:var(--soft)}
+.helpBody .hCredit span{color:var(--muted);font-size:13px;line-height:1.35}
+.helpBody .hCredit b{font-size:15.5px}
