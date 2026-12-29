@@ -379,14 +379,15 @@ function rangeMa(e,c){
 }
 
 // ---------------------------------------------------------------- v140: откуда взята погрешность
+// url — описание типа на сайте производителя, page — запасная страница прибора со всеми редакциями.
 // Ссылки открываются в браузере (в APK — через shouldOverrideUrlLoading), текст справки доступен и офлайн.
 const SRC={
   gost:{ru:"ГОСТ 8.618-2013",en:"GOST 8.618-2013",url:"https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/19/gost_8_618-2013_mezhgosudarstvennyy_standart.html"},
-  atom:{ru:"описание типа № 84673-22",en:"type description No. 84673-22",maker:"ООО «Миракс»",makerEn:"Mirax LLC",url:"https://all-pribors.ru/opisanie/84673-22-atom",
+  atom:{ru:"описание типа № 84673-22",en:"type description No. 84673-22",maker:"ООО «Миракс»",makerEn:"Mirax LLC",url:"https://mirax-safety.com/ru/assets/uploads/1766645736-%D0%9E%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%82%D0%B8%D0%BF%D0%B0%20(%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D1%8E%D1%80.%20%D0%B0%D0%B4%D1%80%D0%B5%D1%81).pdf",page:"https://mirax-safety.com/ru/production/gazoanalizator/staczionarnyie-gazoanalizatoryi/atom",
     p:"добавка не указана; рабочий диапазон <span class=\"nw\">80…120 кПа</span>.",pEn:"no addition is given; operating range <span class=\"nw\">80…120 kPa</span>.",norm:"от нормальной температуры (приложение берёт <span class=\"nw\">15…25 °C</span>)",normEn:"from normal temperature (the app uses <span class=\"nw\">15…25 °C</span>)"},
-  adv:{ru:"описание типа № 81093-20",en:"type description No. 81093-20",maker:"ООО «ЭРИС»",makerEn:"ERIS LLC",url:"https://eriskip.com/uploads/files/ru/9/347/2024-81093-20-fgis.pdf",
+  adv:{ru:"описание типа № 81093-20",en:"type description No. 81093-20",maker:"ООО «ЭРИС»",makerEn:"ERIS LLC",url:"https://eriskip.com/uploads/files/ru/9/347/2024-81093-20-fgis.pdf",page:"https://all-pribors.ru/opisanie/81093-20-advant",
     p:"добавки нет: <span class=\"nw\">84…106,7 кПа</span> — нормальные условия.",pEn:"no addition: <span class=\"nw\">84…106.7 kPa</span> counts as normal conditions.",norm:"от нормальных <span class=\"nw\">15…25 °C</span>",normEn:"from the normal <span class=\"nw\">15…25 °C</span>"},
-  dgs:{ru:"описание типа № 61055-15",en:"type description No. 61055-15",maker:"ООО «ЭРИС»",makerEn:"ERIS LLC",url:"https://all-pribors.ru/opisanie/61055-15-dgs-eris-210-dgs-eris-230",
+  dgs:{ru:"описание типа № 61055-15",en:"type description No. 61055-15",maker:"ООО «ЭРИС»",makerEn:"ERIS LLC",url:"https://eriskip.com/uploads/files/ru/9/701/ot-dgs-eris-ot-17-04-2026.pdf",page:"https://eriskip.com/ru/product/dgs-210",
     p:"добавка не указана; рабочий диапазон <span class=\"nw\">84…106,7 кПа</span>.",pEn:"no addition is given; operating range <span class=\"nw\">84…106.7 kPa</span>.",norm:"от нормальных <span class=\"nw\">15…25 °C</span>",normEn:"from the normal <span class=\"nw\">15…25 °C</span>"}
 };
 // В APK окна (_blank) не создаются — обычную ссылку перехватывает оболочка и открывает в браузере.
@@ -408,7 +409,8 @@ function errorInfoHtml(){
 <h3>${T("Температура","Temperature")}</h3>
 <p>${by}: ${T(`+0,2 от основной на каждые 10 °C отклонения ${s.norm}.`,`+0.2 of the basic error for each 10 °C of deviation ${s.normEn}.`)}${addT}</p>
 <h3>${T("Давление","Pressure")}</h3>
-<p>${by}: ${T(s.p,s.pEn)}</p>`
+<p>${by}: ${T(s.p,s.pEn)}</p>
+<p class="helpNote">${T("Если файл перенесли или нужна другая редакция:","If the file has moved or you need another edition:")} <a class="hLink" href="${s.page}"${LINK_ATTR}>${T("страница прибора","instrument page")}</a></p>`
   :`<p>${T("Значения введены вручную: берите их из паспорта или описания типа своего прибора — «основная погрешность» и «дополнительная погрешность» от температуры и давления.","The values are entered by hand: take them from the datasheet or type description of your instrument — basic error and additional errors from temperature and pressure.")}</p>`;
   return `${body}
 ${gost}
