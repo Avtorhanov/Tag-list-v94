@@ -239,6 +239,14 @@ public class MainActivity extends Activity {
             String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
             if (HOST.equals(host)) return false;
             // Внешние ссылки внутри приложения не открываются (приложение работает офлайн).
+            // v140: ссылка на источник (https, по касанию пользователя) — в браузере телефона.
+            if ("https".equals(u.getScheme()) && request.isForMainFrame() && request.hasGesture()) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
+                } catch (RuntimeException e) {
+                    toast(tr("Не удалось открыть ссылку", "Could not open the link"));
+                }
+            }
             return true;
         }
 

@@ -2726,3 +2726,9 @@ body.camera-open{overflow:hidden}
 .gasErrRange span{color:var(--muted);font-family:var(--f-mono);font-size:calc(12.5px * var(--fontScale))}
 .gasErrNote{margin-top:7px;line-height:1.35}
 @media (max-width:360px){.gasErrParts span{padding:6px 6px}.gasErrParts i{font-size:calc(11px * var(--fontScale))}}
+/* v140: значок справки в карточке погрешности и ссылки на источники. */
+.gasErrHead{display:flex;align-items:center;gap:8px;min-width:0}
+.gasErrHead .helpBtn{flex:none;color:var(--accent-text,var(--accent))}
+.helpBody a.hLink{color:var(--accent-text,var(--accent));font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.helpBody a.hLink::after{content:"\2197";margin-left:2px;font-size:.85em}
+.helpBody .hErrDev{margin-top:0}
