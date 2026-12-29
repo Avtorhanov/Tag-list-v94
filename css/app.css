@@ -2732,3 +2732,6 @@ body.camera-open{overflow:hidden}
 .helpBody a.hLink{color:var(--accent-text,var(--accent));font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .helpBody a.hLink::after{content:"\2197";margin-left:2px;font-size:.85em}
 .helpBody .hErrDev{margin-top:0}
+.helpBody ol.hSteps{margin:4px 0 10px;padding-left:22px}
+.helpBody ol.hSteps li{display:list-item;list-style:decimal;margin:3px 0}
+.helpBody table.hpTbl tr.hNow td{background:var(--soft);font-weight:750}

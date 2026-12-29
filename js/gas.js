@@ -393,8 +393,37 @@ const SRC={
 // В APK окна (_blank) не создаются — обычную ссылку перехватывает оболочка и открывает в браузере.
 const LINK_ATTR=window.AndroidApp?"":' target="_blank" rel="noopener noreferrer"';
 const srcLink=(k,en)=>`<a class="hLink" href="${SRC[k].url}"${LINK_ATTR}>${en?SRC[k].en:SRC[k].ru}</a>`;
+// Допуск при другой температуре на месте — для таблицы в справке; состояние не меняется.
+function errorAtT(c,x,t){
+  const keep=state.err.t;
+  try{state.err.t=String(t);return errorFor(c,x);}finally{state.err.t=keep;}
+}
+// «Почему на морозе допуск больше»: расчёт по шагам и таблица для выбранного прибора и концентрации.
+function coldHtml(T,c,x,e){
+  const m=e.m;
+  if(!e.ok||!m.kT||m.own)return "";
+  const u=esc(uLabel(m.unit)),cold=e.t<NORM.t-NORM.dt,t=cold?e.t:-30,z=cold?e:errorAtT(c,x,t);
+  if(!z.ok||!(z.addT>0))return "";
+  const k=m.kT[0],d=NORM.t-t,n=errNum(d/10),step=errNum(k*z.base);
+  const deg=v=>fmt(v).replace("-","−"),q=d/10;
+  const stepWord=q%1?"шага":(q===1?"шаг":(q<5?"шага":"шагов"));
+  const temps=[...new Set([20,-25,-30,-40,...(cold?[e.t]:[])])].sort((a,b)=>b-a);
+  const rows=temps.map(v=>[v,errorAtT(c,x,v)]).filter(q=>q[1].ok)
+    .map(([v,q])=>`<tr${v===e.t?' class="hNow"':""}><td>${deg(v)} °C</td><td>±${errNum(q.total)}</td><td>${rangeText(q,m.unit,c).replace(/ [^ ]*(?: [^ ]*)?$/,"")}</td></tr>`).join("");
+  return `<h3>${T("Почему на морозе допуск больше","Why the tolerance is wider in the cold")}</h3>
+<p>${T("Основная погрешность обещана только для 15…25 °C. На холоде сенсор и электроника «уплывают», поэтому изготовитель заранее указал, сколько можно добавить на каждые 10 °C.","The basic error is promised only for 15…25 °C. In the cold the sensor and electronics drift, so the manufacturer states in advance how much may be added for each 10 °C.")}</p>
+<ol class="hSteps">
+<li>${T(`От 20 до ${deg(t)} °C — разница ${fmt(d)} °C, это ${n} ${stepWord} по 10 °C.`,`From 20 to ${deg(t)} °C is ${fmt(d)} °C, that is ${n} steps of 10 °C.`)}</li>
+<li>${T("Один шаг:","One step:")} ${errNum(k)} × ${errNum(z.base)} = ${step} ${u}.</li>
+<li>${T("Добавка:","Addition:")} ${n} × ${step} = ${errNum(z.addT)} ${u}.</li>
+<li>${T("Допуск:","Tolerance:")} ${errNum(z.base)} + ${errNum(z.addT)}${z.addP>0?" + "+errNum(z.addP):""} = <b>±${errNum(z.total)} ${u}</b>.</li>
+</ol>
+<table class="hpTbl"><tr><th>${T("На месте","On site")}</th><th>${T("Допуск","Tolerance")}</th><th>${T("Покажет","Reads")}</th></tr>${rows}</table>
+<p>${T(`Таблица — для ${fmt(e.C,4)} ${u}, числа тоже в ${u}. <b>Большой допуск не значит, что прибор исправен.</b> Если на морозе он сильно уходит, проверьте его в тепле при 15…25 °C: там действует только основная погрешность ±${errNum(e.base)}.`,`The table is for ${fmt(e.C,4)} ${u}, figures are in ${u} too. <b>A wide tolerance does not mean the detector is good.</b> If it drifts a lot in the cold, check it indoors at 15…25 °C: only the basic error ±${errNum(e.base)} applies there.`)}</p>
+<p class="helpNote">${T("Разницу считаем от 20 °C — середины нормальных условий. Если считать от края, 15 °C, допуск будет меньше на полшага.","The difference is counted from 20 °C, the middle of normal conditions. Counted from the edge, 15 °C, the tolerance is half a step smaller.")}</p>`;
+}
 function errorInfoHtml(){
-  const en=isEn(),c=context(),e=errorFor(c,currentFraction(c).x),m=e.m,s=m.own?null:SRC[m.dev];
+  const en=isEn(),c=context(),x=currentFraction(c).x,e=errorFor(c,x),m=e.m,s=m.own?null:SRC[m.dev];
   const T=(ru,eng)=>en?eng:ru;
   const by=s&&T(`Согласно производителю ${s.maker}, ${srcLink(m.dev)}`,`According to the manufacturer ${s.makerEn}, ${srcLink(m.dev,true)}`);
   const val=v=>`<b class="nw">${v} ${esc(uLabel(m.unit))}</b>`;
@@ -408,6 +437,7 @@ function errorInfoHtml(){
 <p>${by}: ${now}</p>
 <h3>${T("Температура","Temperature")}</h3>
 <p>${by}: ${T(`+0,2 от основной на каждые 10 °C отклонения ${s.norm}.`,`+0.2 of the basic error for each 10 °C of deviation ${s.normEn}.`)}${addT}</p>
+${coldHtml(T,c,x,e)}
 <h3>${T("Давление","Pressure")}</h3>
 <p>${by}: ${T(s.p,s.pEn)}</p>
 <p class="helpNote">${T("Если файл перенесли или нужна другая редакция:","If the file has moved or you need another edition:")} <a class="hLink" href="${s.page}"${LINK_ATTR}>${T("страница прибора","instrument page")}</a></p>`
